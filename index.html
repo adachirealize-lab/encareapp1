@@ -1,0 +1,3408 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>えんケア 情報送付システム</title>
+<style>
+:root{--primary:#2563eb;--primary-dark:#1d4ed8;--accent:#7c3aed;--success:#16a34a;--danger:#dc2626;--bg:#f1f5f9;--card:#fff;--border:#e2e8f0;--text:#1e293b;--muted:#64748b;--sidebar:220px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);font-size:13px;height:100vh;overflow:hidden}
+/* Layout */
+#app{display:grid;grid-template-rows:52px 1fr 56px;height:100vh}
+header{background:linear-gradient(135deg,#1e40af,#7c3aed);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px}
+header h1{font-size:17px;font-weight:700;letter-spacing:.5px}
+header .sub{font-size:11px;opacity:.75;margin-top:2px}
+.main{display:grid;grid-template-columns:var(--sidebar) 1fr;overflow:hidden}
+/* Sidebar */
+.sidebar{background:#fff;border-right:1px solid var(--border);overflow-y:auto;padding:8px 0;display:flex;flex-direction:column}
+.tab-btn{display:flex;align-items:center;gap:8px;width:100%;padding:9px 14px;border:none;background:none;cursor:pointer;font-size:12px;color:var(--muted);border-left:3px solid transparent;text-align:left;font-family:inherit;transition:all .15s;position:relative}
+.tab-btn:hover{background:#f8fafc;color:var(--text)}
+.tab-btn.active{background:#eff6ff;color:var(--primary);border-left-color:var(--primary);font-weight:600}
+.tab-icon{font-size:14px;width:18px;text-align:center}
+/* タブ完了バッジ */
+.tab-badge{margin-left:auto;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;display:none}
+.tab-badge.done{display:inline-block;background:#dcfce7;color:#16a34a}
+.tab-badge.partial{display:inline-block;background:#fef3c7;color:#d97706}
+/* Content */
+.content{overflow-y:auto;padding:20px 24px}
+.panel{display:none}.panel.active{display:block}
+.section-title{font-size:14px;font-weight:700;border-bottom:2px solid var(--primary);padding-bottom:6px;margin-bottom:16px;color:var(--text)}
+.card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+/* Form */
+.form-group{margin-bottom:12px}
+.form-label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.form-label .req{color:var(--danger);margin-left:2px}
+.form-control{width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:inherit;transition:border-color .15s}
+.form-control:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+textarea.form-control{resize:vertical;min-height:70px}
+select.form-control{cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+/* Toggle */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg);border-radius:8px;margin-bottom:10px;border:1px solid var(--border)}
+.toggle-label{font-size:13px;font-weight:600}
+.toggle-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.switch{position:relative;display:inline-block;width:42px;height:23px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;inset:0;background:#cbd5e1;border-radius:23px;transition:.2s}
+.slider:before{content:'';position:absolute;height:17px;width:17px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked+.slider{background:var(--primary)}
+.switch input:checked+.slider:before{transform:translateX(19px)}
+.toggle-content{padding:14px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;background:#fff}
+.toggle-content.hidden{display:none}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border:none;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;transition:all .15s}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dark)}
+.btn-success{background:var(--success);color:#fff}.btn-success:hover{background:#15803d}
+.btn-ai{background:linear-gradient(135deg,var(--accent),#a855f7);color:#fff}.btn-ai:hover{opacity:.9}
+.btn-outline{background:#fff;border:1px solid var(--border);color:var(--text)}.btn-outline:hover{background:var(--bg)}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{background:#b91c1c}
+.btn-sm{padding:4px 9px;font-size:11px}
+/* Action bar */
+.action-bar{padding:0 20px;border-top:1px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:flex-end;gap:10px}
+/* Checkboxes / Radios */
+.check-group{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.check-item{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px}
+.check-item input{cursor:pointer;width:13px;height:13px}
+/* ADL table */
+.adl-table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:12px}
+.adl-table th,.adl-table td{border:1px solid var(--border);padding:5px 7px;vertical-align:middle}
+.adl-table th{background:var(--bg);font-weight:600;text-align:center;width:55px}
+.adl-table .adl-name{background:#f8fafc;font-weight:600;width:90px;text-align:center}
+.adl-table td.detail{font-size:11px}
+/* Medication */
+.med-row{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.5fr 1fr auto;gap:6px;align-items:start;padding:8px;border-bottom:1px solid var(--border)}
+.med-row:last-child{border-bottom:none}
+.med-header{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.5fr 1fr auto;gap:6px;padding:6px 8px;background:var(--bg);border-radius:6px;font-size:10px;font-weight:700;color:var(--muted);margin-bottom:4px}
+/* Version selector */
+.version-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.ver-card{padding:14px;border:2px solid var(--border);border-radius:10px;cursor:pointer;transition:all .15s}
+.ver-card.selected{border-color:var(--primary);background:#eff6ff}
+.ver-card h3{font-size:13px;margin-bottom:4px}
+.ver-card p{font-size:11px;color:var(--muted)}
+/* Badge */
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700}
+.badge-blue{background:#dbeafe;color:#1d4ed8}
+.badge-green{background:#dcfce7;color:#15803d}
+.badge-purple{background:#ede9fe;color:#6d28d9}
+/* AI hint */
+.ai-hint{background:linear-gradient(135deg,#f5f3ff,#ede9fe);border:1px solid #ddd6fe;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:11px;color:#5b21b6}
+/* Notification */
+.notif{position:fixed;top:60px;right:20px;z-index:99999;padding:10px 16px;border-radius:8px;font-size:12px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.15);animation:slideIn .3s ease;display:none}
+.notif.show{display:flex;align-items:center;gap:6px}
+.notif-success{background:#16a34a;color:#fff}
+@keyframes slideIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+/* Print overlay */
+@media print{
+  #app{display:none!important}
+  #printOverlay{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}
+  #printOverlay>.pov-header{display:none!important}
+  #printContent{box-shadow:none!important}
+  @page{size:A4;margin:0}
+  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+/* PWA install button */
+#pwaInstallBtn{display:none;align-items:center;gap:5px;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.4);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;cursor:pointer;transition:background .2s}
+#pwaInstallBtn:hover{background:rgba(255,255,255,0.28)}
+/* Emergency contact rows */
+.ec-row{display:grid;grid-template-columns:1.5fr 2fr 1fr 1.5fr auto;gap:8px;align-items:start;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:#fafafa}
+.ec-header{display:grid;grid-template-columns:1.5fr 2fr 1fr 1.5fr auto;gap:8px;padding:4px 10px;font-size:10px;font-weight:700;color:var(--muted)}
+</style>
+<!-- PWA -->
+<meta name="theme-color" content="#1e40af">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="えんケア">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" id="pwaManifest">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <h1>🏥 えんケア 情報送付システム</h1>
+      <div class="sub">岐阜県介護施設紹介センター｜有限会社エナブル</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="font-size:11px;opacity:.7">担当：足立　Tel:090-2922-0066</div>
+      <button id="pwaInstallBtn" onclick="installPWA()">📲 アプリとしてインストール</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div style="font-size:9px;font-weight:700;color:#94a3b8;padding:6px 12px 2px;letter-spacing:.05em">① 利用者情報入力</div>
+      <button class="tab-btn active" id="tabBtn-basic" onclick="switchTab('basic')"><span class="tab-icon">👤</span>基本情報<span class="tab-badge" id="badge-basic"></span></button>
+      <button class="tab-btn" id="tabBtn-adl" onclick="switchTab('adl')"><span class="tab-icon">🏥</span>ADL・医療情報<span class="tab-badge" id="badge-adl"></span></button>
+      <button class="tab-btn" id="tabBtn-contacts" onclick="switchTab('contacts')"><span class="tab-icon">📞</span>連絡先情報<span class="tab-badge" id="badge-contacts"></span></button>
+      <button class="tab-btn" id="tabBtn-medication" onclick="switchTab('medication')"><span class="tab-icon">💊</span>服薬情報<span class="tab-badge" id="badge-medication"></span></button>
+      <button class="tab-btn" id="tabBtn-wishes" onclick="switchTab('wishes')"><span class="tab-icon">💬</span>希望・その他<span class="tab-badge" id="badge-wishes"></span></button>
+      <div style="margin:6px 10px;border-top:1px solid var(--border)"></div>
+      <div style="font-size:9px;font-weight:700;color:#94a3b8;padding:4px 12px 2px;letter-spacing:.05em">② 送付・出力</div>
+      <button class="tab-btn" id="tabBtn-send" onclick="switchTab('send')"><span class="tab-icon">📤</span>送付・出力設定<span class="tab-badge" id="badge-send"></span></button>
+      <div style="margin:6px 10px;border-top:1px solid var(--border)"></div>
+      <button class="tab-btn" id="tabBtn-history" onclick="switchTab('history')"><span class="tab-icon">📋</span>送信履歴</button>
+      <div style="margin-top:auto;padding:10px">
+        <button onclick="confirmNewCase()" style="width:100%;padding:8px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">🔄 新規利用者を作成</button>
+      </div>
+    </nav>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- TAB: 基本情報 -->
+      <div id="panel-basic" class="panel active">
+        <div class="section-title">基本情報</div>
+        <div class="card">
+          <div class="card-title">ご入居希望者様</div>
+          <div class="grid2">
+            <div class="form-group"><label class="form-label">フリガナ<span class="req">*</span></label><input class="form-control" id="residentKana" placeholder="アダチ コウイチ" oninput="S('residentKana',this.value)"></div>
+            <div class="form-group"><label class="form-label">氏名<span class="req">*</span></label><input class="form-control" id="residentName" placeholder="足立 晃一" oninput="S('residentName',this.value)"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">生年月日</label>
+            <!-- 元号入力行 -->
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:7px">
+              <select id="residentEra" class="form-control" style="width:72px;padding:5px 4px" onchange="calcAgeFromEra()">
+                <option value="">元号</option>
+                <option>明治</option>
+                <option>大正</option>
+                <option>昭和</option>
+                <option>平成</option>
+                <option>令和</option>
+              </select>
+              <input class="form-control" id="residentEraYear" type="number" min="1" max="99" placeholder="50" style="width:54px" oninput="calcAgeFromEra()">
+              <span style="font-size:12px;color:#475569;font-weight:600">年</span>
+              <input class="form-control" id="residentBM" type="number" min="1" max="12" placeholder="3" style="width:50px" oninput="S('residentBM',this.value);calcAge()">
+              <span style="font-size:12px;color:#475569;font-weight:600">月</span>
+              <input class="form-control" id="residentBD" type="number" min="1" max="31" placeholder="15" style="width:50px" oninput="S('residentBD',this.value);calcAge()">
+              <span style="font-size:12px;color:#475569;font-weight:600">日</span>
+              <input class="form-control" id="residentAge" placeholder="—歳" readonly style="width:64px;background:#f0fdf4;color:#15803d;font-weight:700;text-align:center">
+            </div>
+            <!-- 西暦（非表示・内部計算用） -->
+            <input type="hidden" id="residentBY">
+          </div>
+          <div class="grid2">
+            <div class="form-group"><label class="form-label">性別</label>
+              <select class="form-control" id="residentGender" onchange="S('residentGender',this.value)">
+                <option value="">── 選択 ──</option>
+                <option>男性</option>
+                <option>女性</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">電話番号</label><input class="form-control" id="residentPhone" placeholder="058-XXX-XXXX" oninput="S('residentPhone',this.value)"></div>
+          </div>
+          <!-- 利用者住所（分割入力） -->
+          <div class="form-group">
+            <label class="form-label">住所</label>
+            <div style="display:flex;align-items:center;gap:5px;margin-bottom:5px">
+              <span style="font-size:13px;color:#475569;font-weight:700">〒</span>
+              <input class="form-control" id="residentZip" placeholder="000-0000" style="width:108px" maxlength="8" oninput="autoZip(this,'resident')" inputmode="numeric">
+            </div>
+            <div style="display:flex;gap:5px">
+              <select class="form-control" id="residentPref" style="width:110px;flex-shrink:0" onchange="S('residentPref',this.value);buildResidentAddr()">
+                <option value="">都道府県</option>
+                <option id="rp-opt-init"></option>
+              </select>
+              <input class="form-control" id="residentAddr" placeholder="市区町村・番地・建物名" oninput="S('residentAddr',this.value);buildResidentAddr()">
+            </div>
+            <input type="hidden" id="residentAddress">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">ご相談者様</div>
+          <div class="grid2">
+            <div class="form-group"><label class="form-label">フリガナ</label><input class="form-control" id="consultKana" placeholder="ふりがな" oninput="S('consultKana',this.value)"></div>
+            <div class="form-group"><label class="form-label">氏名</label><input class="form-control" id="consultName" placeholder="氏名" oninput="S('consultName',this.value)"></div>
+          </div>
+          <!-- 相談者住所（分割入力） -->
+          <div class="form-group">
+            <label class="form-label">住所</label>
+            <div style="display:flex;align-items:center;gap:5px;margin-bottom:5px">
+              <span style="font-size:13px;color:#475569;font-weight:700">〒</span>
+              <input class="form-control" id="consultZip" placeholder="000-0000" style="width:108px" maxlength="8" oninput="autoZip(this,'consult')" inputmode="numeric">
+            </div>
+            <div style="display:flex;gap:5px">
+              <select class="form-control" id="consultPref" style="width:110px;flex-shrink:0" onchange="S('consultPref',this.value);buildConsultAddr()">
+                <option value="">都道府県</option>
+                <option id="cp-opt-init"></option>
+              </select>
+              <input class="form-control" id="consultAddr" placeholder="市区町村・番地・建物名" oninput="S('consultAddr',this.value);buildConsultAddr()">
+            </div>
+            <input type="hidden" id="consultAddress">
+          </div>
+          <div class="grid2">
+            <div class="form-group"><label class="form-label">TEL</label><input class="form-control" id="consultTel" placeholder="TEL" oninput="S('consultTel',this.value)"></div>
+            <div class="form-group"><label class="form-label">FAX</label><input class="form-control" id="consultFax" placeholder="FAX" oninput="S('consultFax',this.value)"></div>
+          </div>
+          <div class="form-group"><label class="form-label">ご要望</label><textarea class="form-control" id="consultReq" placeholder="ご相談者様からのご要望" oninput="S('consultReq',this.value)"></textarea></div>
+          <div class="form-group"><label class="form-label" style="display:flex;justify-content:space-between;align-items:center"><span>②紹介シート 特記事項 <span style="font-weight:400;color:var(--muted)">（短く簡潔に）</span></span><button type="button" onclick="genIntroNote()" style="font-size:10px;padding:2px 8px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:4px;cursor:pointer;white-space:nowrap">✨ AI生成</button></label><textarea class="form-control" id="introNote" placeholder="例：年金生活で月15万円程度。お酒を嗜む環境を希望。入居時期が近いため早急な対応を希望。" style="min-height:60px" oninput="S('introNote',this.value)"></textarea></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">入居希望条件</div>
+          <div class="grid2">
+            <div class="form-group"><label class="form-label" style="display:flex;align-items:center;gap:6px">希望施設名<span class="req">*</span><span style="font-size:10px;font-weight:400;color:#7c3aed;background:#f5f3ff;padding:1px 6px;border-radius:4px">送付先と連動</span></label><input class="form-control" id="facilityName" placeholder="〇〇老人ホーム（送付先施設名から自動入力）" oninput="S('facilityName',this.value)"></div>
+            <div class="form-group"><label class="form-label">居室タイプ</label><input class="form-control" id="roomType" placeholder="個室 / 多床室" oninput="S('roomType',this.value)"></div>
+          </div>
+          <div class="grid3">
+            <div class="form-group"><label class="form-label">希望入居時期</label><input class="form-control" id="moveInTiming" placeholder="1ヶ月以内" oninput="S('moveInTiming',this.value)"></div>
+            <div class="form-group"><label class="form-label">ご予算（月額目安）</label><input class="form-control" id="budget" placeholder="10万円程度" oninput="S('budget',this.value)"></div>
+            <div class="form-group"><label class="form-label">希望エリア</label><input class="form-control" id="area" placeholder="岐阜市内" oninput="S('area',this.value)"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: ADL・医療 -->
+      <div id="panel-adl" class="panel">
+        <div class="section-title">ADL・医療情報</div>
+        <div class="card">
+          <div class="card-title">診断名・要介護度</div>
+          <div class="form-group"><label class="form-label">診断名・既往歴</label><textarea class="form-control" id="diagnosis" placeholder="例：アルツハイマー型認知症、高血圧症、糖尿病" oninput="S('diagnosis',this.value)"></textarea></div>
+          <div class="grid2">
+            <div class="form-group"><label class="form-label">要介護度</label>
+              <select class="form-control" id="careLevel" onchange="S('careLevel',this.value)">
+                <option value="">── 選択してください ──</option>
+                <optgroup label="申請状況">
+                  <option>申請中</option>
+                  <option>区分変更中</option>
+                  <option>未申請</option>
+                </optgroup>
+                <optgroup label="要支援">
+                  <option>要支援1</option>
+                  <option>要支援2</option>
+                </optgroup>
+                <optgroup label="要介護">
+                  <option>要介護1</option>
+                  <option>要介護2</option>
+                  <option>要介護3</option>
+                  <option>要介護4</option>
+                  <option>要介護5</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">負担割合</label>
+              <select class="form-control" id="costRatio" onchange="S('costRatio',this.value)">
+                <option value="">── 選択してください ──</option>
+                <option>1割負担</option>
+                <option>2割負担</option>
+                <option>3割負担</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid3">
+            <div class="form-group"><label class="form-label">障害者手帳</label>
+              <select class="form-control" id="disabilityBook" onchange="S('disabilityBook',this.value)">
+                <option value="無">無</option><option value="身体">身体障害者手帳</option><option value="療育">療育手帳</option><option value="精神">精神障害者保健福祉手帳</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">障害等級</label><input class="form-control" id="disabilityGrade" placeholder="○級" oninput="S('disabilityGrade',this.value)"></div>
+            <div class="form-group"><label class="form-label">特定疾患受給者証</label>
+              <select class="form-control" id="specificDisease" onchange="S('specificDisease',this.value)">
+                <option>無</option><option>有</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">ADL（日常生活動作）</div>
+          <table class="adl-table">
+            <thead><tr><th class="adl-name">項目</th><th>自立</th><th>見守り</th><th>一部介助</th><th>全介助</th><th class="detail" style="text-align:left;width:auto">詳細</th></tr></thead>
+            <tbody id="adlTbody"></tbody>
+          </table>
+          <div class="grid2">
+            <div class="form-group"><label class="form-label">日常生活自立度</label>
+              <select class="form-control" id="dailyLifeLevel" onchange="S('dailyLifeLevel',this.value)">
+                <option>自立</option><option>J1</option><option>J2</option><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">薬物アレルギー</label>
+              <select class="form-control" id="drugAllergy" onchange="S('drugAllergy',this.value)">
+                <option value="">── 選択 ──</option>
+                <option>無</option><option>有</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">認知症</div>
+          <div class="grid3">
+            <div class="form-group"><label class="form-label">認知症</label>
+              <select class="form-control" id="dementia" onchange="S('dementia',this.value)">
+                <option>無</option><option selected>有</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">認知症高齢者の日常生活自立度</label>
+              <select class="form-control" id="dementiaLevel" onchange="S('dementiaLevel',this.value)">
+                <option value="">—</option><option>Ⅰ</option><option selected>Ⅱa</option><option>Ⅱb</option><option>Ⅲa</option><option>Ⅲb</option><option>Ⅳ</option><option>M</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">特記事項</label><input class="form-control" id="dementiaNote" placeholder="特記事項" oninput="S('dementiaNote',this.value)"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">療養上の問題</div>
+          <div class="form-group"><label class="form-label">療養上の問題</label>
+            <select class="form-control" id="careProblem" onchange="S('careProblem',this.value)" style="width:auto;display:inline-block;margin-right:8px">
+              <option>無</option><option>有</option>
+            </select>
+          </div>
+          <div class="check-group" id="careProblemsChecks"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">医療処置</div>
+          <div class="check-group" id="medProcChecks"></div>
+          <div class="form-group" style="margin-top:10px"><label class="form-label">その他の医療処置</label><input class="form-control" id="medProcOther" placeholder="その他" oninput="S('medProcOther',this.value)"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">家族の介護力</div>
+          <div class="check-group" id="familyCareChecks"></div>
+          <div class="form-group" style="margin-top:10px"><label class="form-label">その他</label><input class="form-control" id="familyCareOther" placeholder="その他" oninput="S('familyCareOther',this.value)"></div>
+        </div>
+      </div>
+
+      <!-- TAB: 連絡先情報 -->
+      <div id="panel-contacts" class="panel">
+        <div class="section-title">連絡先情報（ON/OFF切替可）</div>
+
+        <div class="toggle-row">
+          <div><div class="toggle-label">📋 緊急連絡先</div><div class="toggle-sub">出力時の表示/非表示</div></div>
+          <label class="switch"><input type="checkbox" id="tog-emergency" checked onchange="toggleSection('emergency',this.checked)"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-content" id="sec-emergency">
+          <div class="ec-header"><span>氏名</span><span>住所</span><span>続柄</span><span>電話番号</span><span></span></div>
+          <div id="ecList"></div>
+          <button class="btn btn-outline btn-sm" onclick="addEC()">＋ 連絡先を追加</button>
+        </div>
+
+        <div class="toggle-row">
+          <div><div class="toggle-label">🏥 かかりつけ医</div><div class="toggle-sub">出力時の表示/非表示</div></div>
+          <label class="switch"><input type="checkbox" id="tog-doctor" checked onchange="toggleSection('doctor',this.checked)"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-content" id="sec-doctor">
+          <div class="grid2">
+            <div class="form-group"><label class="form-label">医療機関名</label><input class="form-control" id="doctorHospital" oninput="S('doctorHospital',this.value)" placeholder="〇〇クリニック"></div>
+            <div class="form-group"><label class="form-label">医師名</label><input class="form-control" id="doctorName" oninput="S('doctorName',this.value)" placeholder="〇〇 医師"></div>
+          </div>
+          <div class="grid2">
+            <div class="form-group"><label class="form-label">TEL</label><input class="form-control" id="doctorPhone" oninput="S('doctorPhone',this.value)" placeholder="TEL"></div>
+            <div class="form-group"><label class="form-label">訪問診療</label>
+              <select class="form-control" id="homeVisit" onchange="S('homeVisit',this.value)"><option>不要</option><option>要</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div><div class="toggle-label">🦷 かかりつけ歯科医</div><div class="toggle-sub">出力時の表示/非表示</div></div>
+          <label class="switch"><input type="checkbox" id="tog-dental" checked onchange="toggleSection('dental',this.checked)"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-content" id="sec-dental">
+          <div class="grid3">
+            <div class="form-group"><label class="form-label">歯科医院名</label><input class="form-control" id="dentalHospital" oninput="S('dentalHospital',this.value)" placeholder="〇〇歯科"></div>
+            <div class="form-group"><label class="form-label">歯科医師名</label><input class="form-control" id="dentalDoctor" oninput="S('dentalDoctor',this.value)" placeholder="〇〇 歯科医師"></div>
+            <div class="form-group"><label class="form-label">TEL</label><input class="form-control" id="dentalPhone" oninput="S('dentalPhone',this.value)" placeholder="TEL"></div>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div><div class="toggle-label">💊 かかりつけ薬局</div><div class="toggle-sub">出力時の表示/非表示</div></div>
+          <label class="switch"><input type="checkbox" id="tog-pharmacy" checked onchange="toggleSection('pharmacy',this.checked)"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-content" id="sec-pharmacy">
+          <div class="grid2">
+            <div class="form-group"><label class="form-label">薬局名</label><input class="form-control" id="pharmacyName" oninput="S('pharmacyName',this.value)" placeholder="〇〇薬局"></div>
+            <div class="form-group"><label class="form-label">TEL</label><input class="form-control" id="pharmacyPhone" oninput="S('pharmacyPhone',this.value)" placeholder="TEL"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: 希望・その他 -->
+      <div id="panel-wishes" class="panel">
+        <div class="section-title">ご家族・ご本人の希望・その他</div>
+        <div class="ai-hint">💡 AI生成ボタンで、入力済みの情報を元に自然な日本語文章を自動生成します</div>
+        <div class="card">
+          <div class="card-title">家族構成</div>
+          <div class="form-group"><label class="form-label" style="display:flex;justify-content:space-between;align-items:center"><span>家族構成・状況</span><button type="button" onclick="genFamilyStructure()" style="font-size:10px;padding:2px 8px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:4px;cursor:pointer;white-space:nowrap">✨ AI生成</button></label><textarea class="form-control" id="familyStructure" oninput="S('familyStructure',this.value)" placeholder="例：長女夫婦と同居。長女が主介護者。長男は県外在住。" style="min-height:60px"></textarea></div>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div class="card-title" style="margin:0">利用者・ご家族の希望</div>
+            <button class="btn btn-ai btn-sm" onclick="genWishes()">✨ AI生成</button>
+          </div>
+          <textarea class="form-control" id="wishes" oninput="S('wishes',this.value)" placeholder="ここにご入力いただくか、AI生成をご利用ください" style="min-height:100px"></textarea>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div class="card-title" style="margin:0">その他①</div>
+            <button class="btn btn-ai btn-sm" onclick="genOther1()">✨ AI生成</button>
+          </div>
+          <textarea class="form-control" id="other1" oninput="S('other1',this.value)" placeholder="医療連携・服薬管理など追記事項" style="min-height:80px"></textarea>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div class="card-title" style="margin:0">その他②</div>
+            <button class="btn btn-ai btn-sm" onclick="genOther2()">✨ AI生成</button>
+          </div>
+          <textarea class="form-control" id="other2" oninput="S('other2',this.value)" placeholder="問い合わせ先・注意事項など" style="min-height:80px"></textarea>
+        </div>
+      </div>
+
+      <!-- TAB: 服薬情報 -->
+      <div id="panel-medication" class="panel">
+        <div class="section-title">④ 服薬情報</div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <div class="card-title" style="margin:0">お薬一覧</div>
+            <button class="btn btn-primary btn-sm" onclick="addMed()">＋ 薬を追加</button>
+          </div>
+          <div class="med-header"><span>薬品名</span><span>用量</span><span>服用タイミング</span><span>効能・目的</span><span>処方医</span><span></span></div>
+          <div id="medList"></div>
+          <div id="medEmpty" style="text-align:center;padding:20px;color:var(--muted);font-size:12px">まだ薬が登録されていません。「＋ 薬を追加」から追加してください。</div>
+        </div>
+        <div class="card">
+          <div class="card-title">服薬管理・備考</div>
+          <div class="form-group"><label class="form-label">服薬管理の状況・特記事項</label><textarea class="form-control" id="medNotes" oninput="S('medNotes',this.value)" placeholder="例：朝食後に服薬。一包化済み。飲み忘れに注意が必要。" style="min-height:80px"></textarea></div>
+        </div>
+      </div>
+
+      <!-- TAB: 送付・出力（FAX設定＋出力設定を統合） -->
+      <div id="panel-send" class="panel">
+        <div class="section-title">📤 送付・出力設定</div>
+        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#1e40af">
+          <strong>📌 送付の流れ：</strong>　① 利用者情報を入力　→　② 下の宛先・出力を設定　→　③「出力」ボタンをクリック
+        </div>
+
+        <!-- FAX送付状設定 -->
+        <div class="card">
+          <div class="card-title" style="color:#0891b2">📠 FAX送付状設定</div>
+          <div class="grid2">
+            <div class="form-group"><label class="form-label">送付日<span class="req">*</span></label><input class="form-control" type="date" id="faxDate" onchange="S('faxDate',this.value);syncQuickBar()"></div>
+            <div class="form-group"><label class="form-label">宛先 施設名</label><input class="form-control" id="faxFacility" oninput="S('faxFacility',this.value);syncQuickBar()" placeholder="〇〇老人ホーム"></div>
+          </div>
+          <div class="form-group"><label class="form-label">宛先 担当者名</label><input class="form-control" id="faxPerson" oninput="S('faxPerson',this.value);syncQuickBar()" placeholder="担当者名（空欄可）"></div>
+          <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:#f8faff;margin-bottom:4px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+              <input type="checkbox" id="showIntroContact" onchange="S('showIntroContact',this.checked);toggleIntroContact(this.checked)" style="cursor:pointer;width:15px;height:15px">
+              <label for="showIntroContact" style="font-size:12px;font-weight:600;cursor:pointer;color:#374151">紹介シートに担当者名を記載する</label>
+            </div>
+            <div id="introContactRow" style="display:none">
+              <input class="form-control" id="introContact" oninput="S('introContact',this.value)" placeholder="担当者名（例：田中）" style="font-size:13px">
+              <div style="font-size:11px;color:#6b7280;margin-top:3px">施設名の下に「〇〇　ご担当者様」と表示されます</div>
+            </div>
+          </div>
+          <div class="form-group"><label class="form-label">件名</label><input class="form-control" id="faxSubject" oninput="S('faxSubject',this.value)" placeholder="入居希望者〇〇様に関して（自動生成）"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <label class="form-label" style="margin:0">MEMO欄</label>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button class="btn btn-outline btn-sm" onclick="toggleMemoTemplate()" id="btnMemoTmpl">📋 テンプレート</button>
+              <button class="btn btn-ai btn-sm" onclick="genMemo()">✨ AI生成</button>
+            </div>
+          </div>
+          <div id="memoTemplatePanel" style="display:none;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:10px">
+            <div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:8px">📋 テンプレートを選択</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+              <button class="btn btn-sm" id="tmpl-btn-standard" onclick="selectMemoTemplate('standard')" style="background:#eff6ff;border:2px solid #2563eb;color:#2563eb;font-weight:700">📄 標準文</button>
+              <button class="btn btn-outline btn-sm" id="tmpl-btn-visit" onclick="selectMemoTemplate('visit')">🏠 見学のご案内</button>
+            </div>
+            <div id="tmplVisitFields" style="display:none;margin-bottom:10px">
+              <div class="grid2">
+                <div class="form-group" style="margin-bottom:8px"><label class="form-label">見学施設名</label><input class="form-control" id="tmplFacility" placeholder="〇〇老人ホーム"></div>
+                <div class="form-group" style="margin-bottom:8px"><label class="form-label">見学者名</label><input class="form-control" id="tmplVisitor" placeholder="ご家族様など"></div>
+              </div>
+              <div class="grid2">
+                <div class="form-group" style="margin-bottom:0"><label class="form-label">見学日</label><input class="form-control" type="date" id="tmplVisitDate"></div>
+                <div class="form-group" style="margin-bottom:0"><label class="form-label">見学時間</label><input class="form-control" type="time" id="tmplVisitTime"></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button class="btn btn-primary btn-sm" onclick="applyMemoTemplate()">✅ MEMOに反映</button>
+              <button class="btn btn-outline btn-sm" onclick="document.getElementById('memoTemplatePanel').style.display='none'">キャンセル</button>
+            </div>
+          </div>
+          <textarea class="form-control" id="faxMemo" oninput="S('faxMemo',this.value)" placeholder="施設へのメッセージを入力、またはAI生成・テンプレートをご利用ください" style="min-height:120px"></textarea>
+        </div>
+
+        <!-- 出力設定 -->
+        <div class="card">
+          <div class="card-title" style="color:#7c3aed">⚙️ 出力設定</div>
+          <div class="form-group"><label class="form-label" style="font-weight:700;margin-bottom:8px">情報提供シートのバージョン</label>
+            <div class="version-cards">
+              <div class="ver-card selected" id="ver-detailed" onclick="setVersion('detailed')">
+                <h3>📋 詳細版</h3>
+                <p>ADL全項目・医療処置・認知症状況など全情報を含む詳細な情報提供シート</p>
+              </div>
+              <div class="ver-card" id="ver-simple" onclick="setVersion('simple')">
+                <h3>📄 簡易版</h3>
+                <p>基本情報・要介護度・主要ADL・希望事項をまとめた簡易1ページ版</p>
+              </div>
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:10px"><label class="form-label" style="font-weight:700;margin-bottom:8px">出力するページ</label>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <label class="check-item"><input type="checkbox" id="out-fax" checked onchange="S('outFax',this.checked)"> <span>① FAX送付状</span></label>
+              <label class="check-item"><input type="checkbox" id="out-intro" checked onchange="S('outIntro',this.checked)"> <span>② お客様紹介シート</span></label>
+              <label class="check-item"><input type="checkbox" id="out-info" checked onchange="S('outInfo',this.checked)"> <span>③ 入居支援情報提供シート（詳細/簡易）</span></label>
+              <label class="check-item"><input type="checkbox" id="out-med" checked onchange="S('outMed',this.checked)"> <span>④ 服薬情報</span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 出力ボタン -->
+        <div class="card" style="background:linear-gradient(135deg,#eff6ff,#f0fdf4)">
+          <div class="card-title" style="color:#374151">🚀 出力</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <button onclick="doPrintQuick()" style="flex:1;min-width:160px;padding:12px 16px;background:#0891b2;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit">📠 FAX＋紹介シートのみ</button>
+            <button onclick="doPrintNoFax()" style="flex:1;min-width:160px;padding:12px 16px;background:#059669;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit">📄 FAX送付状なし</button>
+            <button onclick="doPrint()" style="flex:1;min-width:160px;padding:12px 16px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700;font-family:inherit">🖨️ 全ページ出力</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 旧 FAX設定（統合済み → panel-send へ移行） -->
+      <div id="panel-fax" style="display:none"></div>
+
+      <!-- 旧 出力設定（統合済み → panel-send へ移行、IDの重複を避けるため非表示） -->
+      <div id="panel-output" style="display:none"></div>
+
+      <!-- TAB: 送信履歴 -->
+      <div id="panel-history" class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div class="section-title" style="margin:0;border:none">送信履歴</div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button class="btn btn-sm" onclick="exportHistory()" style="background:#f0fdf4;border:1px solid #86efac;color:#16a34a;font-size:11px;font-weight:700">📤 エクスポート</button>
+            <label class="btn btn-sm" style="background:#eff6ff;border:1px solid #93c5fd;color:#2563eb;font-size:11px;font-weight:700;cursor:pointer;margin:0">
+              📥 インポート<input type="file" accept=".json" onchange="importHistory(this)" style="display:none">
+            </label>
+            <button class="btn btn-danger btn-sm" onclick="clearAllHistory()" style="font-size:11px">🗑 全件削除</button>
+          </div>
+        </div>
+        <!-- 共有説明バナー -->
+        <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:11px;color:#0369a1;line-height:1.8">
+          <strong>💡 他のPCへのデータ共有方法</strong><br>
+          ①「📤 エクスポート」でデータをJSONファイルとして保存 →
+          ② Google Drive・LINE・メールなどで共有 →
+          ③ 別のPCで「📥 インポート」で読み込み
+        </div>
+        <div id="historyList"></div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+
+  <div class="action-bar" style="flex-wrap:wrap;gap:6px;padding:8px 16px">
+    <!-- 左：ツール -->
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-outline" onclick="loadDemoData()" style="border-color:#f59e0b;color:#92400e;background:#fffbeb;font-size:11px;padding:6px 10px">🧪 テスト</button>
+      <button class="btn btn-outline" onclick="showImportModal()" style="border-color:#7c3aed;color:#5b21b6;background:#faf5ff;font-size:11px;padding:6px 10px">📥 インポート</button>
+      <button class="btn btn-outline" onclick="genAllAI()" style="font-size:11px;padding:6px 10px">✨ AI一括生成</button>
+    </div>
+    <!-- 中：宛先クイック設定 -->
+    <div style="display:flex;align-items:center;gap:6px;background:#f1f5f9;border-radius:8px;padding:5px 10px;flex:1;min-width:260px;max-width:420px">
+      <span style="font-size:10px;font-weight:700;color:#64748b;white-space:nowrap">送付先</span>
+      <input id="quickFacility" class="form-control" placeholder="施設名" style="font-size:12px;height:28px;padding:2px 8px;flex:1" oninput="S('faxFacility',this.value);const f=document.getElementById('faxFacility');if(f)f.value=this.value;const fn=document.getElementById('facilityName');if(fn)fn.value=this.value">
+      <input id="quickPerson" class="form-control" placeholder="担当者" style="font-size:12px;height:28px;padding:2px 8px;width:90px" oninput="S('faxPerson',this.value);const p=document.getElementById('faxPerson');if(p)p.value=this.value">
+    </div>
+    <!-- 右：出力ボタン -->
+    <div style="display:flex;gap:6px;align-items:center">
+      <button class="btn btn-outline" onclick="doPrintQuick()" style="border-color:#0891b2;color:#0e7490;background:#ecfeff;font-size:11px;padding:6px 10px" title="FAX送付状＋お客様紹介シートの2枚のみ出力">📠 FAX+紹介</button>
+      <button class="btn btn-outline" onclick="doPrintNoFax()" style="border-color:#059669;color:#047857;background:#ecfdf5;font-size:11px;padding:6px 10px" title="FAX送付状なし">📄 FAX除く</button>
+      <button class="btn btn-primary" onclick="doPrint()" style="padding:8px 18px;font-size:13px">🖨️ 全ページ出力</button>
+    </div>
+  </div>
+</div><!-- /app -->
+
+<div id="notif" class="notif"></div>
+
+<script>
+// =================== STATE ===================
+const state = {
+  residentKana:'',residentName:'',residentBY:'',residentBM:'',residentBD:'',residentAge:'',
+  residentGender:'男性',residentPhone:'',residentAddress:'',
+  residentZip:'',residentPref:'',residentAddr:'',
+  consultKana:'',consultName:'',consultAddress:'',consultTel:'',consultFax:'',consultReq:'',
+  consultZip:'',consultPref:'',consultAddr:'',
+  facilityName:'',roomType:'',moveInTiming:'',budget:'',area:'',
+  showEmergency:true,showDoctor:true,showDental:true,showPharmacy:true,
+  emergencyContacts:[{name:'',address:'',rel:'',phone:''}],
+  doctorHospital:'',doctorName:'',doctorPhone:'',homeVisit:'不要',
+  dentalHospital:'',dentalDoctor:'',dentalPhone:'',
+  pharmacyName:'',pharmacyPhone:'',
+  diagnosis:'',careLevel:'要介護2',careLevelStatus:'',costRatio:'1割負担',
+  disabilityBook:'無',disabilityGrade:'',specificDisease:'無',
+  adlFood:'',adlFoodNote:'',foodRoute:'経口',foodTexture:'常食',
+  adlToilet:'',adlToiletNote:'',toiletMethod:'トイレ',
+  adlRise:'',adlRiseNote:'',
+  adlMovement:'',adlMovementNote:'',movementAid:'なし',movementDetails:'',
+  adlBath:'',adlBathNote:'',bathMethod:'入浴',
+  adlDressing:'',adlDressingNote:'',
+  adlMouth:'',adlMouthNote:'',dentures:'無',denturesCondition:'',swallowing:'無',oralHygiene:'良',
+  adlMedication:'',adlMedicationNote:'',drugAllergy:'無',
+  adlCooking:'',adlCookingNote:'',
+  adlCleaning:'',adlCleaningNote:'',
+  adlShopping:'',adlShoppingNote:'',
+  adlMoney:'',adlMoneyNote:'',
+  foodType:'普通食',mainFood:'米飯',subFood:'通常',thickener:'無',
+  dailyLifeLevel:'A2',dementia:'有',dementiaLevel:'Ⅱa',dementiaNote:'',
+  careProblem:'無',careProblemItems:[],
+  medProcs:[],medProcOther:'',
+  familyCareItems:[],familyCareOther:'',
+  familyStructure:'',wishes:'',other1:'',other2:'',
+  medications:[],medNotes:'',
+  faxDate:'',faxFacility:'',faxPerson:'',faxSubject:'',faxMemo:'',
+  introContact:'',showIntroContact:false,
+  outputVersion:'detailed',outFax:true,outIntro:true,outInfo:true,outMed:true
+};
+
+function S(key,val){
+  state[key]=val;
+  if(key==='faxFacility'||key==='faxPerson') syncQuickBar();
+  if(key==='faxFacility'){ state.facilityName=val; const fn=document.getElementById('facilityName'); if(fn) fn.value=val; }
+  updateTabBadges();
+}
+
+// =================== INIT ===================
+// ADL行定義（note=特記事項のstateキー、sub=サブ選択項目）
+const adlRows = [
+  {key:'adlFood',      label:'食事',    note:'adlFoodNote',
+   sub:[{id:'foodRoute',  label:'摂取方法', opts:['経口','経鼻胃管','PEG','腸瘻']},
+        {id:'foodTexture',label:'食事形態', opts:['常食','粥','キザミ','とろみ','ミキサー','特別食']}]},
+  {key:'adlToilet',   label:'排泄',    note:'adlToiletNote',
+   sub:[{id:'toiletMethod',label:'排泄方法', opts:['トイレ','Pトイレ','オムツ','リハビリパンツ']}]},
+  {key:'adlRise',     label:'起居',    note:'adlRiseNote',     sub:[]},
+  {key:'adlMovement', label:'移動',    note:'adlMovementNote',
+   sub:[{id:'movementAid',label:'移動補助具', opts:['なし','杖','歩行器','車いす','電動車いす']}]},
+  {key:'adlBath',     label:'清潔',    note:'adlBathNote',
+   sub:[{id:'bathMethod',label:'入浴方法', opts:['入浴','シャワー浴','清拭']}]},
+  {key:'adlDressing', label:'着脱',    note:'adlDressingNote', sub:[]},
+  {key:'adlMouth',    label:'口腔',    note:'adlMouthNote',
+   sub:[{id:'swallowing',label:'嚥下',opts:['有','無']},{id:'dentures',label:'義歯',opts:['有','無']}]},
+  {key:'adlMedication',label:'服薬管理',note:'adlMedicationNote',sub:[]},
+];
+// IADL行定義
+const iadlRows = [
+  {key:'adlCooking',  label:'調理',    note:'adlCookingNote'},
+  {key:'adlCleaning', label:'掃除',    note:'adlCleaningNote'},
+  {key:'adlShopping', label:'買い物',  note:'adlShoppingNote'},
+  {key:'adlMoney',    label:'金銭管理',note:'adlMoneyNote'},
+];
+
+const careProblems = ['幻視・幻聴','興奮','不穏','妄想','暴力','介護への抵抗','昼夜逆転','不眠','徘徊','危険行為','不潔行為','意思疎通困難'];
+const medProcsList = ['在宅酸素療法','喀痰吸引','気管切開','胃ろう','経管栄養','中心静脈栄養','尿道カテーテル','ストマ','じょくそう','自己注射','麻薬使用'];
+const familyCareList = ['独居','日中独居','高齢世帯','サポートできる家族や支援者が不在','家族が要介護状態・認知症'];
+
+function init(){
+  // ADL Table
+  const tb = document.getElementById('adlTbody');
+  const renderAdlRow=(r,isIadl=false)=>{
+    const defaultVal=isIadl?'自立':'一部介助';
+    const subHtml=r.sub&&r.sub.length?r.sub.map(s=>`<div style="margin-top:3px;display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="font-size:10px;color:#666;white-space:nowrap">${s.label}:</span>${s.opts.map(o=>`<label style="font-size:10px;white-space:nowrap;display:flex;align-items:center;gap:2px"><input type="radio" name="${s.id}" value="${o}" ${(state[s.id]||s.opts[0])===o?'checked':''} onchange="S('${s.id}',this.value)" style="cursor:pointer"> ${o}</label>`).join('')}</div>`).join(''):'';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="adl-name" style="${isIadl?'background:#fffde7;':''}font-weight:600;font-size:11px">${r.label}</td>
+      ${['自立','見守り','一部介助','全介助'].map(v=>`<td style="text-align:center"><input type="radio" name="${r.key}" value="${v}" ${state[r.key]===v?'checked':''} onchange="S('${r.key}',this.value)"></td>`).join('')}
+      <td class="detail"><input class="form-control" id="inp_${r.note}" placeholder="特記事項" style="font-size:11px;padding:3px 6px" value="${state[r.note]||''}" oninput="S('${r.note}',this.value)">${subHtml}</td>`;
+    tb.appendChild(tr);
+  };
+  adlRows.forEach(r=>renderAdlRow(r,false));
+  // IADL separator
+  const sep=document.createElement('tr');
+  sep.innerHTML=`<td colspan="6" style="background:#f0fdf4;font-size:11px;font-weight:700;padding:4px 8px;color:#166534;border-top:2px solid #86efac">▼ IADL（手段的日常生活動作）</td>`;
+  tb.appendChild(sep);
+  iadlRows.forEach(r=>renderAdlRow(r,true));
+  // Care problems
+  const cp = document.getElementById('careProblemsChecks');
+  careProblems.forEach(p=>{
+    const el = document.createElement('label');
+    el.className='check-item';
+    el.innerHTML=`<input type="checkbox" value="${p}" onchange="toggleArrayItem('careProblemItems','${p}',this.checked)"> <span>${p}</span>`;
+    cp.appendChild(el);
+  });
+  // Medical procedures
+  const mp = document.getElementById('medProcChecks');
+  medProcsList.forEach(p=>{
+    const el = document.createElement('label');
+    el.className='check-item';
+    el.innerHTML=`<input type="checkbox" value="${p}" onchange="toggleArrayItem('medProcs','${p}',this.checked)"> <span>${p}</span>`;
+    mp.appendChild(el);
+  });
+  // Family care
+  const fc = document.getElementById('familyCareChecks');
+  familyCareList.forEach(p=>{
+    const el = document.createElement('label');
+    el.className='check-item';
+    el.innerHTML=`<input type="checkbox" value="${p}" onchange="toggleArrayItem('familyCareItems','${p}',this.checked)"> <span>${p}</span>`;
+    fc.appendChild(el);
+  });
+  // FAX date default
+  const today = new Date();
+  const dateStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  document.getElementById('faxDate').value = dateStr;
+  state.faxDate = dateStr;
+  // Render EC
+  renderEC();
+  updateMedEmpty();
+}
+
+function toggleArrayItem(key,val,checked){
+  if(!state[key]) state[key]=[];
+  if(checked && !state[key].includes(val)) state[key].push(val);
+  else if(!checked) state[key]=state[key].filter(v=>v!==val);
+}
+
+// ===== 元号変換 =====
+// 元号の開始西暦（最後に近いものから順に並べると変換しやすい）
+const ERA_MAP=[
+  {name:'令和', start:2019},
+  {name:'平成', start:1989},
+  {name:'昭和', start:1926},
+  {name:'大正', start:1912},
+  {name:'明治', start:1868},
+];
+
+// 元号＋元号年 → 西暦に変換して calcAge
+function calcAgeFromEra(){
+  const eraName=document.getElementById('residentEra').value;
+  const ey=parseInt(document.getElementById('residentEraYear').value);
+  if(!eraName||!ey) return;
+  const era=ERA_MAP.find(e=>e.name===eraName);
+  if(!era) return;
+  const western=era.start+ey-1;
+  document.getElementById('residentBY').value=western;
+  S('residentBY',String(western));
+  calcAge();
+}
+
+// 西暦 → 元号＋元号年に変換してUI更新
+function calcEraFromWestern(){
+  const by=parseInt(document.getElementById('residentBY').value||state.residentBY);
+  if(!by) return;
+  const era=ERA_MAP.find(e=>by>=e.start);
+  if(!era) return;
+  document.getElementById('residentEra').value=era.name;
+  document.getElementById('residentEraYear').value=by-era.start+1;
+}
+
+function calcAge(){
+  const y=parseInt(state.residentBY),m=parseInt(state.residentBM),d=parseInt(state.residentBD);
+  if(!y||!m||!d) return;
+  const today=new Date();
+  let age=today.getFullYear()-y;
+  if(today.getMonth()+1<m||(today.getMonth()+1===m&&today.getDate()<d)) age--;
+  state.residentAge=age;
+  document.getElementById('residentAge').value=age+'歳';
+}
+
+// =================== TABS ===================
+function switchTab(name){
+  document.querySelectorAll('.tab-btn').forEach(b=>{
+    b.classList.toggle('active', b.id===`tabBtn-${name}`);
+  });
+  document.querySelectorAll('.panel').forEach(p=>{
+    p.classList.toggle('active', p.id===`panel-${name}`);
+  });
+  if(name==='history') setTimeout(renderHistoryPanel, 0);
+  updateTabBadges();
+}
+
+// ===== タブ完了バッジ =====
+function updateTabBadges(){
+  const s=state;
+  // 基本情報
+  const basicFilled=[s.residentName,s.residentBY,s.careLevel].filter(Boolean).length;
+  _setBadge('basic', basicFilled===3?'done':basicFilled>0?'partial':'', basicFilled===3?'✓':basicFilled+'/3');
+  // ADL
+  const adlFilled=[...adlRows,...iadlRows].filter(r=>s[r.key]).length;
+  _setBadge('adl', adlFilled>0?'partial':'', adlFilled>0?adlFilled+'項目':'');
+  // 連絡先
+  const contFilled=[s.doctorHospital,s.emergencyContacts&&s.emergencyContacts[0]&&s.emergencyContacts[0].name].filter(Boolean).length;
+  _setBadge('contacts', contFilled>0?'partial':'', '');
+  // 服薬
+  const medFilled=s.medications&&s.medications.length>0;
+  _setBadge('medication', medFilled?'partial':'', medFilled?s.medications.length+'件':'');
+  // 希望
+  const wishFilled=[s.wishes,s.other1].filter(Boolean).length;
+  _setBadge('wishes', wishFilled>0?'partial':'', '');
+  // 送付
+  const sendFilled=[s.faxFacility].filter(Boolean).length;
+  _setBadge('send', sendFilled?'done':'partial', s.faxFacility?'設定済':'要設定');
+}
+function _setBadge(tab, cls, text){
+  const el=document.getElementById('badge-'+tab);
+  if(!el) return;
+  el.className='tab-badge'+(cls?' '+cls:'');
+  el.textContent=text;
+}
+
+// ===== クイックバー同期 =====
+function syncQuickBar(){
+  const qf=document.getElementById('quickFacility');
+  const qp=document.getElementById('quickPerson');
+  if(qf&&qf.value!==state.faxFacility) qf.value=state.faxFacility||'';
+  if(qp&&qp.value!==state.faxPerson) qp.value=state.faxPerson||'';
+}
+
+// ===== 新規利用者作成 =====
+function confirmNewCase(){
+  if(!confirm('現在の入力内容をクリアして新規利用者を作成しますか？\n（送信履歴は残ります）')) return;
+  // 利用者・ADL・連絡先・希望フィールドのみクリア（FAX設定は保持）
+  const keepKeys=['faxDate','faxFacility','faxPerson','faxSubject','outFax','outIntro','outInfo','outMed','outputVersion','showIntroContact','introContact'];
+  const kept={};
+  keepKeys.forEach(k=>{ if(state[k]!==undefined) kept[k]=state[k]; });
+  // stateをリセット
+  Object.keys(state).forEach(k=>{ if(!keepKeys.includes(k)) delete state[k]; });
+  // デフォルト再設定
+  Object.assign(state,{
+    residentKana:'',residentName:'',residentBY:'',residentBM:'',residentBD:'',residentAge:'',
+    residentGender:'男性',residentPhone:'',residentAddress:'',
+    consultKana:'',consultName:'',consultAddress:'',consultTel:'',consultFax:'',consultReq:'',
+    facilityName:'',roomType:'',moveInTiming:'',budget:'',area:'',
+    emergencyContacts:[{name:'',address:'',rel:'',phone:''}],
+    doctorHospital:'',doctorName:'',doctorPhone:'',homeVisit:'不要',
+    dentalHospital:'',dentalDoctor:'',dentalPhone:'',pharmacyName:'',pharmacyPhone:'',
+    diagnosis:'',careLevel:'要介護2',careLevelStatus:'',
+    adlFood:'',adlToilet:'',adlRise:'',adlMovement:'',adlBath:'',adlDressing:'',adlMouth:'',adlMedication:'',
+    adlCooking:'',adlCleaning:'',adlShopping:'',adlMoney:'',
+    adlFoodNote:'',adlToiletNote:'',adlRiseNote:'',adlMovementNote:'',adlBathNote:'',adlDressingNote:'',adlMouthNote:'',adlMedicationNote:'',
+    adlCookingNote:'',adlCleaningNote:'',adlShoppingNote:'',adlMoneyNote:'',
+    dementia:'有',dementiaLevel:'Ⅱa',dementiaNote:'',drugAllergy:'',
+    dailyLifeLevel:'A2',medications:[],medNotes:'',careProblem:'無',careProblemItems:[],
+    medProcs:[],medProcOther:'',familyCareItems:[],familyCareOther:'',
+    familyStructure:'',wishes:'',other1:'',other2:'',wishText:'',introNote:'',
+  });
+  Object.assign(state, kept);
+  // DOM更新
+  const textIds=['residentKana','residentName','residentBY','residentBM','residentBD','residentPhone',
+    'residentZip','residentAddr',
+    'consultKana','consultName','consultZip','consultAddr','consultTel','consultFax','consultReq',
+    'facilityName','roomType','moveInTiming','budget','area','familyStructure','wishes','other1','other2','diagnosis','introNote'];
+  // 都道府県セレクタもリセット
+  ['residentPref','consultPref'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  textIds.forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('residentAge').value='';
+  const eraEl=document.getElementById('residentEra'); if(eraEl) eraEl.value='';
+  const eraYEl=document.getElementById('residentEraYear'); if(eraYEl) eraYEl.value='';
+  // ADLラジオリセット
+  [...adlRows,...iadlRows].forEach(r=>{
+    document.querySelectorAll(`input[name="${r.key}"]`).forEach(el=>el.checked=false);
+    const ni=document.getElementById('inp_'+r.note); if(ni) ni.value='';
+  });
+  // 薬リスト・緊急連絡先リセット
+  updateMedEmpty(); renderEC();
+  switchTab('basic');
+  showNotif('🔄 新規利用者の入力を開始します');
+}
+
+function toggleIntroContact(show){
+  const row=document.getElementById('introContactRow');
+  if(row) row.style.display=show?'block':'none';
+}
+
+// =================== TOGGLES ===================
+function toggleSection(name,show){
+  state['show'+name.charAt(0).toUpperCase()+name.slice(1)]=show;
+  const el=document.getElementById(`sec-${name}`);
+  if(el) el.classList.toggle('hidden',!show);
+}
+
+// =================== EMERGENCY CONTACTS ===================
+function renderEC(){
+  const list=document.getElementById('ecList');
+  list.innerHTML='';
+  state.emergencyContacts.forEach((ec,i)=>{
+    const div=document.createElement('div');
+    div.className='ec-row';
+    div.innerHTML=`
+      <input class="form-control" placeholder="氏名" value="${ec.name}" oninput="state.emergencyContacts[${i}].name=this.value" style="font-size:12px">
+      <input class="form-control" placeholder="住所" value="${ec.address}" oninput="state.emergencyContacts[${i}].address=this.value" style="font-size:12px">
+      <input class="form-control" placeholder="続柄" value="${ec.rel}" oninput="state.emergencyContacts[${i}].rel=this.value" style="font-size:12px">
+      <input class="form-control" placeholder="電話番号" value="${ec.phone}" oninput="state.emergencyContacts[${i}].phone=this.value" style="font-size:12px">
+      <button class="btn btn-danger btn-sm" onclick="removeEC(${i})" ${state.emergencyContacts.length===1?'disabled':''}>✕</button>`;
+    list.appendChild(div);
+  });
+}
+
+function addEC(){
+  state.emergencyContacts.push({name:'',address:'',rel:'',phone:''});
+  renderEC();
+}
+function removeEC(i){
+  state.emergencyContacts.splice(i,1);
+  renderEC();
+}
+
+// =================== MEDICATIONS ===================
+function renderMeds(){
+  const list=document.getElementById('medList');
+  list.innerHTML='';
+  state.medications.forEach((m,i)=>{
+    const div=document.createElement('div');
+    div.className='med-row';
+    div.innerHTML=`
+      <input class="form-control" placeholder="薬品名" value="${m.name}" oninput="state.medications[${i}].name=this.value" style="font-size:11px">
+      <input class="form-control" placeholder="用量" value="${m.dose}" oninput="state.medications[${i}].dose=this.value" style="font-size:11px">
+      <input class="form-control" placeholder="朝食後 等" value="${m.timing}" oninput="state.medications[${i}].timing=this.value" style="font-size:11px">
+      <input class="form-control" placeholder="効能・目的" value="${m.purpose}" oninput="state.medications[${i}].purpose=this.value" style="font-size:11px">
+      <input class="form-control" placeholder="処方医" value="${m.doctor}" oninput="state.medications[${i}].doctor=this.value" style="font-size:11px">
+      <button class="btn btn-danger btn-sm" onclick="removeMed(${i})">✕</button>`;
+    list.appendChild(div);
+  });
+  updateMedEmpty();
+}
+
+function addMed(){
+  state.medications.push({name:'',dose:'',timing:'',purpose:'',doctor:''});
+  renderMeds();
+}
+function removeMed(i){
+  state.medications.splice(i,1);
+  renderMeds();
+}
+function updateMedEmpty(){
+  const el=document.getElementById('medEmpty');
+  if(el) el.style.display=state.medications.length?'none':'block';
+}
+
+// =================== VERSION ===================
+function setVersion(v){
+  state.outputVersion=v;
+  document.getElementById('ver-detailed').classList.toggle('selected',v==='detailed');
+  document.getElementById('ver-simple').classList.toggle('selected',v==='simple');
+}
+
+// =================== AI GENERATION ===================
+function genWishes(){
+  const n=state.residentName||'利用者様';
+  const age=state.residentAge?`${state.residentAge}歳、`:'';
+  const cl=state.careLevel?`${state.careLevel}の認定を受けており、`:'';
+  const diag=state.diagnosis?`${state.diagnosis}のご状態で、`:'';
+  const area=state.area?`${state.area}周辺`:'ご自宅近隣';
+  const dem=state.dementia==='有'&&state.dementiaLevel?`認知症（${state.dementiaLevel}）もあることから、認知症対応のできるスタッフによる丁寧なケアを希望されています。`:'';
+  const text=`${n}様（${age}${cl}${diag}）について、ご本人様・ご家族様は${area}にある施設への入居を希望されています。${dem}安心・安全な日常生活が送れる環境を第一に希望されており、個人の尊厳を大切にした穏やかな介護サービスを求めておられます。できる限り現在の生活リズムを維持しながら、充実した毎日を過ごせる施設を強くご希望です。`;
+  document.getElementById('wishes').value=text;
+  state.wishes=text;
+  showNotif('利用者・ご家族の希望を生成しました');
+}
+
+function genOther1(){
+  const medNames=state.medications.map(m=>m.name).filter(Boolean);
+  const medPart=medNames.length?`現在${medNames.slice(0,3).join('・')}等を服薬中であり、入居後も継続した服薬管理をお願いいたします。`:'服薬管理については入居後スタッフによるサポートをお願いいたします。';
+  const docPart=state.doctorHospital?`現在のかかりつけ医（${state.doctorHospital}）との医療連携を継続していただける環境を希望しております。`:'';
+  const text=`${medPart}${docPart}入居後の生活に不安がないよう、日々の状態観察と適切なケアのご提供をよろしくお願いいたします。また、ご状態の変化があった際はご連絡いただけますと幸いです。`;
+  document.getElementById('other1').value=text;
+  state.other1=text;
+  showNotif('その他①を生成しました');
+}
+
+function genOther2(){
+  const name=state.residentName||'ご入居希望者';
+  const text=`本件についてご不明な点がございましたら、担当の足立までお気軽にご連絡ください。ご見学の際はご本人様・ご家族様への丁寧なご対応をよろしくお願いいたします。なお、${name}様から直接ご連絡があった場合や、ご入居が決定した際は必ずえんケア担当者へご一報いただけますと幸いです。何卒よろしくお願いいたします。`;
+  document.getElementById('other2').value=text;
+  state.other2=text;
+  showNotif('その他②を生成しました');
+}
+
+function genMemo(){
+  const name=state.residentName||'お客様';
+  const text=`平素より、大変お世話になっております。\n先日は、お電話にてご対応してくださり誠にありがとうございました。\nこの度、御社施設様へ${name}様の情報をFAXにて送付させて頂きます。\nお忙しい中、恐れ入りますが、ご査収の程宜しくお願い致します。\n今後とも引き続きよろしくお願い致します。`;
+  document.getElementById('faxMemo').value=text;
+  state.faxMemo=text;
+  showNotif('MEMOを生成しました');
+}
+
+let _memoTmplType='standard';
+function toggleMemoTemplate(){
+  const panel=document.getElementById('memoTemplatePanel');
+  const isOpen=panel.style.display!=='none';
+  panel.style.display=isOpen?'none':'block';
+  if(!isOpen){
+    // 施設名プリセット
+    const fEl=document.getElementById('tmplFacility');
+    if(fEl&&!fEl.value) fEl.value=state.faxFacility||'';
+    // 今日の日付プリセット
+    const dEl=document.getElementById('tmplVisitDate');
+    if(dEl&&!dEl.value) dEl.value=new Date().toISOString().split('T')[0];
+  }
+}
+function selectMemoTemplate(type){
+  _memoTmplType=type;
+  document.getElementById('tmplVisitFields').style.display=type==='visit'?'block':'none';
+  ['standard','visit'].forEach(t=>{
+    const btn=document.getElementById('tmpl-btn-'+t);
+    if(t===type){
+      btn.style.background='#eff6ff';btn.style.border='2px solid #2563eb';btn.style.color='#2563eb';btn.style.fontWeight='700';
+    } else {
+      btn.style.background='';btn.style.border='1px solid #e2e8f0';btn.style.color='';btn.style.fontWeight='';
+    }
+  });
+}
+function applyMemoTemplate(){
+  const name=state.residentName||'お客様';
+  const staff='えんケアの足立';
+  let text='';
+  if(_memoTmplType==='standard'){
+    text=`平素より、大変お世話になっております。\n先日は、お電話にてご対応してくださり誠にありがとうございました。\nこの度、御社施設様へ${name}様の情報をFAXにて送付させて頂きます。\nお忙しい中、恐れ入りますが、ご査収の程宜しくお願い致します。\n今後とも引き続きよろしくお願い致します。`;
+  } else if(_memoTmplType==='visit'){
+    const facility=document.getElementById('tmplFacility').value||state.faxFacility||'貴施設';
+    const dateVal=document.getElementById('tmplVisitDate').value;
+    const timeVal=document.getElementById('tmplVisitTime').value;
+    let dateStr='';
+    if(dateVal){const d=new Date(dateVal+'T00:00:00');dateStr=`${d.getMonth()+1}月${d.getDate()}日`;}
+    const timeStr=timeVal?`${timeVal}より`:'';
+    text=`平素より、大変お世話になっております。\n先日は、お電話にてご対応してくださり誠にありがとうございました。\nこの度、御社施設様へ${name}様の情報をFAXにて送付させて頂きます。\nお忙しい中、恐れ入りますが、ご査収の程宜しくお願い致します。\nまた、${dateStr}${timeStr}${facility}様へお伺い致します。\n今後とも引き続きよろしくお願い致します。`;
+  }
+  const el=document.getElementById('faxMemo');
+  if(el){el.value=text;}
+  S('faxMemo',text);
+  document.getElementById('memoTemplatePanel').style.display='none';
+  showNotif('テンプレートをMEMOに反映しました ✅');
+}
+
+function genFamilyStructure(){
+  const n=state.residentName||'利用者様';
+  const age=state.residentAge?`（${state.residentAge}歳）`:'';
+  const fc=state.familyCareItems&&state.familyCareItems.length?state.familyCareItems.join('・'):'';
+  const text=`${n}様${age}は現在${fc||'在宅'}で生活されています。ご家族が主介護者として定期的にサポートされており、安心・安全な生活環境のために施設への入居を検討されております。`;
+  const el=document.getElementById('familyStructure');
+  if(el){el.value=text;}
+  S('familyStructure',text);
+  showNotif('現在の状況を生成しました');
+}
+
+function genIntroNote(){
+  const req=state.consultReq||'';
+  const timing=state.moveInTiming?`希望入居時期：${state.moveInTiming}。`:'';
+  const budget=state.budget?`ご予算：${state.budget}。`:'';
+  const text=[req,timing,budget].filter(Boolean).join('\n')||`入居に向けてご検討をお願いいたします。`;
+  const el=document.getElementById('introNote');
+  if(el){el.value=text;}
+  S('introNote',text);
+  showNotif('紹介シート特記事項を生成しました');
+}
+
+function genAllAI(){
+  genWishes();
+  setTimeout(genOther1,300);
+  setTimeout(genOther2,600);
+  setTimeout(genMemo,900);
+  setTimeout(()=>{ if(!state.introNote) genIntroNote(); },1100);
+  setTimeout(()=>{ if(!state.familyStructure) genFamilyStructure(); },1300);
+  setTimeout(()=>showNotif('AI一括生成が完了しました ✨'),1500);
+}
+
+function showNotif(msg){
+  const el=document.getElementById('notif');
+  el.textContent='✓ '+msg;
+  el.className='notif notif-success show';
+  setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// =================== PRINT ===================
+function fmtDate(ds){
+  if(!ds) return new Date().toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'});
+  const d=new Date(ds);
+  return d.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'});
+}
+
+function pageCount(){
+  let n=0;
+  if(state.outFax) n++;
+  if(state.outIntro) n++;
+  if(state.outInfo) n++;
+  if(state.outMed&&state.medications.length>0) n++;
+  return n||1;
+}
+
+function adlLabel(key){
+  const m={adlFood:'食事',adlToilet:'排泄',adlRise:'起居',adlMovement:'移動',adlBath:'清潔',adlDressing:'着脱',adlMouth:'口腔',adlMedication:'服薬管理',adlCooking:'調理',adlCleaning:'掃除',adlShopping:'買い物',adlMoney:'金銭管理'};
+  return m[key]||key;
+}
+
+function generatePrintHTML(overrides={}){
+  const s={...state,...overrides};
+  const pBase=`font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif;`;
+  const pages=[];
+
+  // ---- PAGE 1: FAX送付状 ----
+  if(s.outFax){
+    const subj=s.faxSubject||(s.residentName?`入居希望者${s.residentName}様に関して`:'入居希望者様に関して');
+    const memoContent=(s.faxMemo||'いつもお世話になっております。').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+    const cnt=(s.outFax?1:0)+(s.outIntro?1:0)+(s.outInfo?1:0)+((s.outMed&&s.medications.length>0)?1:0)||1;
+    const attachItems=[];
+    if(s.outIntro) attachItems.push('・ お客様ご紹介シート');
+    if(s.outInfo) attachItems.push('・ 入居支援情報提供シート');
+    if(s.outMed&&s.medications.length) attachItems.push('・ 服薬情報');
+    const attachRowStyle='display:flex;align-items:baseline;font-size:10pt;font-family:inherit;line-height:2';
+    const attachRowsHTML=attachItems.map(item=>`<div class="attach-row" style="${attachRowStyle}"><span contenteditable="true" spellcheck="false" class="pe" style="flex:1;padding:2px 4px;min-width:0">${item}</span><span contenteditable="true" spellcheck="false" class="pe attach-qty" style="padding:2px 4px;white-space:nowrap;min-width:36px;text-align:right">1通</span></div>`).join('');
+    pages.push(`
+    <div style="${pBase}width:210mm;min-height:297mm;padding:20mm 18mm;page-break-after:always;position:relative">
+      <h1 style="text-align:center;font-size:28pt;font-weight:900;letter-spacing:4px;margin-bottom:8px">FAX送付状</h1>
+      <div contenteditable="true" spellcheck="false" class="pe" style="text-align:right;font-size:10pt;margin-bottom:20px">${fmtDate(s.faxDate)}</div>
+      <div style="font-weight:700;font-size:12pt;margin-bottom:14px">【件名】<span contenteditable="true" spellcheck="false" class="pe pe-underline" style="min-width:200px;display:inline-block;padding:2px 4px;text-decoration:none">${subj}</span></div>
+      <table style="margin-bottom:20px;border-collapse:collapse">
+        <tr>
+          <td style="font-size:13pt;font-weight:700;padding:4px 0;white-space:nowrap">ご担当者</td>
+          <td contenteditable="true" spellcheck="false" class="pe pe-underline" style="font-size:13pt;font-weight:700;padding:4px 8px;white-space:nowrap">${s.faxPerson||''}</td>
+          <td style="font-size:13pt;font-weight:700;padding:4px 0;white-space:nowrap">様</td>
+        </tr>
+      </table>
+      <p style="margin-bottom:4px;font-size:10pt">拝啓　時下ますますご清栄のこととお喜び申し上げます。</p>
+      <p style="margin-bottom:4px;font-size:10pt">平素は格別のご愛顧を賜り厚く御礼申し上げます。早速ではありますが、</p>
+      <p style="margin-bottom:4px;font-size:10pt">下記の通り書類を送付させて頂きますので、ご査収の程、宜しくお願い致します。</p>
+      <p style="text-align:right;font-size:10pt;margin-bottom:20px">敬具</p>
+      <p style="text-align:center;font-size:12pt;margin-bottom:20px">送信枚数　<strong contenteditable="true" spellcheck="false" class="pe pe-underline" style="font-size:16pt;min-width:28px;display:inline-block;text-align:center">${cnt}</strong>　枚（表紙含む）</p>
+      <div style="margin-bottom:24px">
+        <p style="font-weight:700;font-size:10pt;margin-bottom:6px">【添付書類】<span class="pe-edit-hint" style="font-size:9pt;font-weight:400;color:#888;margin-left:8px">※クリックで編集・行追加可</span></p>
+        <div class="attach-wrap" style="margin-left:8px">
+          ${attachRowsHTML}
+          <div class="attach-add pe-edit-hint" style="padding:3px 4px"><button onclick="window._peAddRow(this)" style="font-size:9px;padding:2px 10px;background:#e0e7ff;border:1px solid #818cf8;border-radius:3px;cursor:pointer;color:#3730a3;font-family:inherit">＋ 行を追加</button></div>
+        </div>
+      </div>
+      <div style="margin-bottom:24px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
+          <p style="font-weight:700;font-size:10pt;text-decoration:underline;margin:0">≪MEMO≫</p>
+          <span class="pe-edit-hint" style="display:flex;gap:6px;align-items:center">
+            <span style="font-size:10px;color:#888;font-weight:600">テンプレート：</span>
+            <button id="peBtnStandard" onclick="window._peTmplStandard()" style="font-size:11px;padding:4px 12px;background:#e0e7ff;border:2px solid #818cf8;border-radius:5px;cursor:pointer;color:#3730a3;font-family:inherit;font-weight:700;transition:all .15s">📄 標準文</button>
+            <button id="peBtnVisit" onclick="window._peTmplVisitToggle()" style="font-size:11px;padding:4px 12px;background:#f0fdf4;border:2px solid #86efac;border-radius:5px;cursor:pointer;color:#166534;font-family:inherit;font-weight:700;transition:all .15s">🏠 見学のご案内</button>
+            <button onclick="window._peTmplClear()" style="font-size:11px;padding:4px 12px;background:#fff0f0;border:2px solid #fca5a5;border-radius:5px;cursor:pointer;color:#dc2626;font-family:inherit;font-weight:700;transition:all .15s">🗑 クリア</button>
+          </span>
+        </div>
+        <div id="peMemoVisitForm" class="pe-edit-hint" style="display:none;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px;margin-bottom:6px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+            <div><div style="font-size:8px;color:#888;margin-bottom:2px">見学施設名</div><input id="peTmplFac" style="width:100%;border:1px solid #cbd5e1;border-radius:3px;padding:3px 5px;font-size:9pt;font-family:inherit" placeholder="〇〇老人ホーム"></div>
+            <div><div style="font-size:8px;color:#888;margin-bottom:2px">見学者名</div><input id="peTmplVis" style="width:100%;border:1px solid #cbd5e1;border-radius:3px;padding:3px 5px;font-size:9pt;font-family:inherit" placeholder="ご家族様"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+            <div><div style="font-size:8px;color:#888;margin-bottom:2px">見学日</div><input id="peTmplDate" type="date" style="width:100%;border:1px solid #cbd5e1;border-radius:3px;padding:3px 5px;font-size:9pt;font-family:inherit"></div>
+            <div><div style="font-size:8px;color:#888;margin-bottom:2px">見学時間</div><input id="peTmplTime" type="time" style="width:100%;border:1px solid #cbd5e1;border-radius:3px;padding:3px 5px;font-size:9pt;font-family:inherit"></div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button onclick="window._peTmplVisitApply()" style="font-size:8.5px;padding:3px 10px;background:#2563eb;color:#fff;border:none;border-radius:3px;cursor:pointer;font-family:inherit">✅ MEMOに反映</button>
+            <button onclick="document.getElementById('peMemoVisitForm').style.display='none'" style="font-size:8.5px;padding:3px 8px;background:#fff;border:1px solid #e2e8f0;border-radius:3px;cursor:pointer;font-family:inherit">キャンセル</button>
+          </div>
+        </div>
+        <div contenteditable="true" spellcheck="false" class="pe pe-memo" id="peMemoDiv" style="min-height:168px;padding:0 2px;font-size:10pt;line-height:28px;background-image:linear-gradient(transparent 27px,#bbb 27px,#bbb 28px);background-size:100% 28px;white-space:pre-wrap;word-break:break-all">${memoContent}</div>
+      </div>
+      <table style="border:2px solid #333;width:100%;border-collapse:collapse;font-size:10pt;margin-top:auto;position:absolute;bottom:20mm;left:18mm;right:18mm;width:calc(210mm - 36mm)">
+        <tr>
+          <td style="background:#eee;padding:8px 12px;font-weight:700;white-space:nowrap;vertical-align:top;width:50px">送信元</td>
+          <td style="padding:8px 14px;line-height:1.8">
+            <strong style="font-size:11pt">岐阜県介護施設紹介センター『えんケア』</strong><br>
+            運営会社：有限会社エナブル<br>
+            <strong>Tel : 090-2922-0066　Fax : 050-3142-9539</strong><br>
+            〒509-7201　岐阜県恵那市大井町788
+          </td>
+        </tr>
+      </table>
+    </div>`);
+  }
+
+  // ---- PAGE 2: お客様紹介シート ----
+  if(s.outIntro){
+    // 特記事項は専用フィールド優先、なければ相談者要望を短く使用（wishesは使わない）
+    const introNote = s.introNote || s.consultReq || '';
+    pages.push(`
+    <div style="${pBase}width:210mm;height:297mm;padding:10mm 20mm;page-break-after:always;overflow:hidden;box-sizing:border-box">
+      <h1 style="text-align:center;font-size:16pt;font-weight:900;border-bottom:3px solid #000;padding-bottom:7px;margin-bottom:10px">お客様ご紹介シート</h1>
+      <div style="margin-bottom:10px">
+        <div style="font-size:12pt;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.8${s.showIntroContact?'':';margin-bottom:1.6em'}"><span contenteditable="true" spellcheck="false" class="pe pe-underline" style="display:inline">${s.faxFacility||s.facilityName||'　'}</span>　御中</div>
+        ${s.showIntroContact?`<div style="font-size:11pt;font-weight:700;white-space:nowrap;line-height:1.8;margin-bottom:1.2em">ご担当者　<span contenteditable="true" spellcheck="false" class="pe pe-underline" style="display:inline">${s.introContact||'　'}</span>　様</div>`:''}
+        <div style="font-size:8.5pt;text-align:right;line-height:1.9">
+          岐阜県老人ホーム紹介センター『えんケア』<br>
+          <span style="white-space:nowrap"><span style="font-weight:700">担当：</span><span contenteditable="true" spellcheck="false" class="pe pe-underline" style="min-width:28px;display:inline-block">足立</span>　<span style="font-weight:700">ＴＥＬ：</span><span contenteditable="true" spellcheck="false" class="pe pe-underline" style="min-width:68px;display:inline-block">090－2922－0066</span>　<span style="font-weight:700">ＦＡＸ：</span><span contenteditable="true" spellcheck="false" class="pe pe-underline" style="min-width:68px;display:inline-block">050－3142－9539</span></span>
+        </div>
+      </div>
+      <p style="font-size:10pt;margin-bottom:2px">お世話になっております。えんケアの足立です。貴施設へのご入居を検討されている方をご紹介致します。</p>
+      <p style="font-size:10pt;margin-bottom:8px">施設へ見学の際はご対応の程よろしくお願いいたします。なお、お客様のご希望により見学の同行をさせていただくこともあります。</p>
+
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;margin-bottom:8px">
+        ${[
+          ['希望ホーム名', s.facilityName],
+          ['居室のタイプ', s.roomType],
+          ['希望入居時期', s.moveInTiming],
+          ['ご予算', s.budget],
+          ['希望エリア', s.area],
+        ].map(([l,v])=>`<tr><td style="border:1px solid #aaa;background:#f0f0f0;padding:5px 8px;width:26%;font-weight:700">${l}</td><td style="border:1px solid #aaa;padding:5px 8px">${v||'　'}</td></tr>`).join('')}
+      </table>
+
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;margin-bottom:8px">
+        <tr style="background:#d0d0d0"><td colspan="2" style="border:1px solid #aaa;padding:5px 8px;font-weight:700">ご相談者様</td></tr>
+        ${[
+          ['フリガナ', s.consultKana],
+          ['氏名', s.consultName?(s.consultName+'　様'):''],
+          ['住所', s.consultAddress],
+          ['ＴＥＬ', s.consultTel],
+          ['ご要望', s.consultReq],
+        ].map(([l,v])=>`<tr><td style="border:1px solid #aaa;background:#f8f8f8;padding:5px 8px;width:20%;font-weight:700">${l}</td><td style="border:1px solid #aaa;padding:5px 8px">${v||'　'}</td></tr>`).join('')}
+      </table>
+
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;margin-bottom:10px">
+        <tr style="background:#d0d0d0"><td colspan="4" style="border:1px solid #aaa;padding:5px 8px;font-weight:700">ご入居希望者様</td></tr>
+        <tr>
+          <td style="border:1px solid #aaa;background:#f8f8f8;padding:5px 8px;font-weight:700;width:18%">フリガナ</td>
+          <td style="border:1px solid #aaa;padding:5px 8px;width:32%">${s.residentKana||'　'}</td>
+          <td style="border:1px solid #aaa;background:#f8f8f8;padding:5px 8px;font-weight:700;width:15%">氏名</td>
+          <td style="border:1px solid #aaa;padding:5px 8px"><strong>${s.residentName||'　'}　様</strong></td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #aaa;background:#f8f8f8;padding:5px 8px;font-weight:700">性別</td>
+          <td contenteditable="false" style="border:1px solid #aaa;padding:3px 6px">
+            <select class="pe-select" style="border:none;background:transparent;font-family:inherit;font-size:10pt;width:100%;cursor:pointer;padding:2px 0">
+              <option ${s.residentGender==='男性'?'selected':''}>男性</option>
+              <option ${s.residentGender==='女性'?'selected':''}>女性</option>
+            </select>
+          </td>
+          <td style="border:1px solid #aaa;background:#f8f8f8;padding:5px 8px;font-weight:700">年齢</td>
+          <td style="border:1px solid #aaa;padding:5px 8px">${s.residentAge?s.residentAge+'歳':''}</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #aaa;background:#f8f8f8;padding:5px 8px;font-weight:700">介護度</td>
+          <td contenteditable="false" style="border:1px solid #aaa;padding:3px 6px">
+            <select class="pe-select" style="border:none;background:transparent;font-family:inherit;font-size:10pt;width:100%;cursor:pointer;padding:2px 0">
+              <optgroup label="申請状況">
+                <option ${s.careLevel==='申請中'?'selected':''}>申請中</option>
+                <option ${s.careLevel==='区分変更中'?'selected':''}>区分変更中</option>
+                <option ${s.careLevel==='未申請'?'selected':''}>未申請</option>
+              </optgroup>
+              <optgroup label="要支援">
+                <option ${s.careLevel==='要支援1'?'selected':''}>要支援1</option>
+                <option ${s.careLevel==='要支援2'?'selected':''}>要支援2</option>
+              </optgroup>
+              <optgroup label="要介護">
+                <option ${s.careLevel==='要介護1'?'selected':''}>要介護1</option>
+                <option ${s.careLevel==='要介護2'?'selected':''}>要介護2</option>
+                <option ${s.careLevel==='要介護3'?'selected':''}>要介護3</option>
+                <option ${s.careLevel==='要介護4'?'selected':''}>要介護4</option>
+                <option ${s.careLevel==='要介護5'?'selected':''}>要介護5</option>
+              </optgroup>
+            </select>
+          </td>
+          <td style="border:1px solid #aaa;background:#f8f8f8;padding:5px 8px;font-weight:700">負担割合</td>
+          <td contenteditable="false" style="border:1px solid #aaa;padding:3px 6px">
+            <select class="pe-select" style="border:none;background:transparent;font-family:inherit;font-size:10pt;width:100%;cursor:pointer;padding:2px 0">
+              <option ${s.costRatio==='1割負担'?'selected':''}>1割負担</option>
+              <option ${s.costRatio==='2割負担'?'selected':''}>2割負担</option>
+              <option ${s.costRatio==='3割負担'?'selected':''}>3割負担</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #aaa;background:#f8f8f8;padding:5px 8px;font-weight:700">医療行為</td>
+          <td style="border:1px solid #aaa;padding:5px 8px">${s.medProcs&&s.medProcs.length?s.medProcs.join('・'):'なし'}</td>
+          <td style="border:1px solid #aaa;background:#f8f8f8;padding:5px 8px;font-weight:700">認知症の状況</td>
+          <td style="border:1px solid #aaa;padding:5px 8px">${s.dementia==='有'?`有（${s.dementiaLevel}）`:'なし'}</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #aaa;background:#f8f8f8;padding:5px 8px;font-weight:700;vertical-align:top">現在の状況</td>
+          <td style="border:1px solid #aaa;padding:5px 8px" colspan="3">${s.familyStructure||'　'}</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #aaa;background:#f8f8f8;padding:5px 8px;font-weight:700;vertical-align:top">特記事項</td>
+          <td style="border:1px solid #aaa;padding:5px 8px;min-height:18mm" colspan="3">${introNote||'　'}</td>
+        </tr>
+      </table>
+
+      <div style="border-top:1px solid #999;padding-top:8px;font-size:9.5pt;text-align:center;color:#333">
+        ご見学者から直接連絡があった際や、ご入居が決まりましたら必ずご一報下さい。<br>
+        ご連絡はこちらまで　ＴＥＬ：<span contenteditable="true" spellcheck="false" class="pe pe-underline" style="min-width:68px;display:inline-block">090－2922－0066</span>　ＦＡＸ：<span contenteditable="true" spellcheck="false" class="pe pe-underline" style="min-width:68px;display:inline-block">050－3142－9539</span>　担当：<span contenteditable="true" spellcheck="false" class="pe pe-underline" style="min-width:28px;display:inline-block">足立</span>
+        <span contenteditable="true" spellcheck="false" class="pe" style="float:right">ご紹介日：${fmtDate(s.faxDate)}</span>
+      </div>
+    </div>`);
+  }
+
+  // ---- PAGE 3: 入居支援情報提供シート ----
+  if(s.outInfo){
+    if(s.outputVersion==='detailed'){
+      pages.push(genDetailedPage(s,pBase));
+    } else {
+      pages.push(genSimplePage(s,pBase));
+    }
+  }
+
+  // ---- PAGE 4: 服薬情報 ----
+  if(s.outMed&&s.medications.length>0){
+    pages.push(`
+    <div style="${pBase}width:210mm;min-height:297mm;padding:15mm 15mm;page-break-after:always">
+      <h1 style="text-align:center;font-size:16pt;font-weight:900;border-bottom:3px solid #000;padding-bottom:8px;margin-bottom:16px">服薬情報</h1>
+      <table style="width:100%;font-size:9pt;margin-bottom:10px"><tr>
+        <td>利用者名：<strong>${s.residentName||'　'}　様</strong></td>
+        <td style="text-align:right">作成日：${fmtDate(s.faxDate)}</td>
+      </table>
+      <table style="width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:16px">
+        <thead>
+          <tr style="background:#2563eb;color:#fff">
+            <th style="border:1px solid #aaa;padding:6px 8px;text-align:left">薬品名</th>
+            <th style="border:1px solid #aaa;padding:6px 8px;text-align:left;width:70px">用量</th>
+            <th style="border:1px solid #aaa;padding:6px 8px;text-align:left;width:120px">服用タイミング</th>
+            <th style="border:1px solid #aaa;padding:6px 8px;text-align:left">効能・目的</th>
+            <th style="border:1px solid #aaa;padding:6px 8px;text-align:left;width:90px">処方医</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${s.medications.map((m,i)=>`<tr style="background:${i%2?'#f9f9f9':'#fff'}">
+            <td style="border:1px solid #ddd;padding:6px 8px">${m.name||'　'}</td>
+            <td style="border:1px solid #ddd;padding:6px 8px">${m.dose||'　'}</td>
+            <td style="border:1px solid #ddd;padding:6px 8px">${m.timing||'　'}</td>
+            <td style="border:1px solid #ddd;padding:6px 8px">${m.purpose||'　'}</td>
+            <td style="border:1px solid #ddd;padding:6px 8px">${m.doctor||'　'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      ${s.medNotes?`<div style="border:1px solid #aaa;padding:10px 14px;font-size:9pt;background:#fffbeb"><strong>服薬管理・特記事項：</strong><br>${s.medNotes}</div>`:''}
+      <div style="margin-top:16px;font-size:8pt;color:#666;border-top:1px solid #ddd;padding-top:8px">
+        薬物アレルギー：${s.drugAllergy||'無'}　　情報提供者：岐阜県介護施設紹介センター えんケア（担当：足立）
+      </div>
+    </div>`);
+  }
+
+  return pages.join('');
+}
+
+function genDetailedPage(s,pBase){
+  const ec=s.showEmergency&&s.emergencyContacts.length?
+    `<table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:6px">
+      <tr style="background:#eee"><th style="border:1px solid #aaa;padding:3px 6px">氏名</th><th style="border:1px solid #aaa;padding:3px 6px">住所</th><th style="border:1px solid #aaa;padding:3px 6px;width:50px">続柄</th><th style="border:1px solid #aaa;padding:3px 6px;width:100px">電話番号</th></tr>
+      ${s.emergencyContacts.map(e=>`<tr><td style="border:1px solid #aaa;padding:3px 6px">${e.name||'　'}</td><td style="border:1px solid #aaa;padding:3px 6px">${e.address||'　'}</td><td style="border:1px solid #aaa;padding:3px 6px">${e.rel||'　'}</td><td style="border:1px solid #aaa;padding:3px 6px">${e.phone||'　'}</td></tr>`).join('')}
+    </table>`:'（非表示）';
+
+  const _adlRowHtml=(r,bgColor='#f5f5f5')=>{
+    const val=s[r.key]||'';
+    const note=s[r.note]||'';
+    const levels=['自立','見守り','一部介助','全介助'];
+    // サブ情報テキスト（摂取方法・食事形態・排泄方法など）
+    const subTxt=r.sub&&r.sub.length?r.sub.map(sb=>{const v=s[sb.id];return v?`${sb.label}:${v}`:'';}).filter(Boolean).join('　'):'';
+    const noteCell=subTxt?`<span style="color:#555">${subTxt}</span>${note?'　'+note:''}`:(note||'');
+    return `<tr>
+      <td style="border:1px solid #aaa;background:${bgColor};font-weight:700;text-align:center;padding:3px 5px;font-size:8pt;width:60px">${r.label}</td>
+      ${levels.map(l=>`<td style="border:1px solid #aaa;text-align:center;padding:3px;width:36px;font-size:10pt">${val===l?'●':'○'}</td>`).join('')}
+      <td style="border:1px solid #aaa;padding:3px 6px;font-size:8pt">${noteCell}</td>
+    </tr>`;
+  };
+  const adlRowsHtml=adlRows.map(r=>_adlRowHtml(r,'#f5f5f5')).join('')
+    +`<tr><td colspan="6" style="border:1px solid #aaa;background:#f0fdf4;font-size:7.5pt;font-weight:700;padding:2px 6px;color:#166534">IADL（手段的日常生活動作）</td></tr>`
+    +iadlRows.map(r=>_adlRowHtml(r,'#fffde7')).join('');
+
+  return `
+  <div style="${pBase}width:210mm;min-height:297mm;padding:10mm 12mm;page-break-after:always;font-size:8.5pt">
+    <h1 style="text-align:center;font-size:14pt;font-weight:900;margin-bottom:6px">入居支援情報提供シート</h1>
+    <table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4px">
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;padding:3px 6px;white-space:nowrap;font-weight:700">情報提供者</td>
+        <td style="border:1px solid #aaa;padding:3px 8px" colspan="3">岐阜県老人ホーム紹介センター『えんケア』　担当者（足立）<br>TEL（090）2922-0066　FAX（050）3142-9539</td>
+        <td style="border:1px solid #aaa;padding:3px 8px;white-space:nowrap">情報提供日：${fmtDate(s.faxDate)}</td>
+      </tr>
+    </table>
+    <table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4px">
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px;width:50px">氏名</td>
+        <td style="border:1px solid #aaa;padding:3px 8px;width:130px"><strong>${s.residentName||'　'}</strong></td>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px;width:60px">生年月日</td>
+        <td style="border:1px solid #aaa;padding:3px 8px;width:90px">${s.residentBY?s.residentBY+'年'+s.residentBM+'月'+s.residentBD+'日':''}</td>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px;width:40px">年齢</td>
+        <td style="border:1px solid #aaa;padding:3px 8px;width:50px">${s.residentAge?s.residentAge+'歳':''}</td>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px;width:40px">性別</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.residentGender}</td>
+      </tr>
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px">住所</td>
+        <td style="border:1px solid #aaa;padding:3px 8px" colspan="5">${s.residentAddress||'　'}</td>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px">電話番号</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.residentPhone||'　'}</td>
+      </tr>
+    </table>
+    ${s.showEmergency?`
+    <table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4px">
+      <tr>
+        <td rowspan="${Math.max(s.emergencyContacts.length,1)+1}" style="border:1px solid #aaa;background:#eee;font-weight:700;text-align:center;writing-mode:vertical-rl;padding:4px;width:20px">緊急連絡先</td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px">氏名</td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px">住所</td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px;width:50px">続柄</td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px;width:110px">電話番号</td>
+      </tr>
+      ${s.emergencyContacts.map(e=>`<tr>
+        <td style="border:1px solid #aaa;padding:3px 6px">${e.name||'　'}</td>
+        <td style="border:1px solid #aaa;padding:3px 6px">${e.address||'　'}</td>
+        <td style="border:1px solid #aaa;padding:3px 6px">${e.rel||'　'}</td>
+        <td style="border:1px solid #aaa;padding:3px 6px">${e.phone||'　'}</td>
+      </tr>`).join('')}
+    </table>`:''}
+    <table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4px">
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px;width:80px">家族構成</td>
+        <td style="border:1px solid #aaa;padding:3px 8px" colspan="5">${s.familyStructure||'　'}</td>
+      </tr>
+    </table>
+    ${s.showDoctor?`
+    <table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4px">
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px;white-space:nowrap">かかりつけ医</td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px;width:70px">医療機関名</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.doctorHospital||'　'}</td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px;width:40px">TEL</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.doctorPhone||'　'}</td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px;width:50px">訪問診療</td>
+        <td style="border:1px solid #aaa;padding:3px 8px;width:50px">${s.homeVisit||'不要'}</td>
+      </tr>
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px"></td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px">医師名</td>
+        <td style="border:1px solid #aaa;padding:3px 8px" colspan="5">${s.doctorName||'　'}</td>
+      </tr>
+    </table>`:''}
+    ${s.showDental?`
+    <table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4px">
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px;white-space:nowrap">かかりつけ歯科医</td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px;width:70px">医療機関名</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.dentalHospital||'　'}</td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px;width:60px">歯科医師名</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.dentalDoctor||'　'}</td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px;width:40px">TEL</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.dentalPhone||'　'}</td>
+      </tr>
+    </table>`:''}
+    ${s.showPharmacy?`
+    <table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4px">
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px;white-space:nowrap">かかりつけ薬局</td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px;width:60px">薬局名</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.pharmacyName||'　'}</td>
+        <td style="border:1px solid #aaa;background:#f5f5f5;font-weight:700;padding:3px 6px;width:40px">TEL</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.pharmacyPhone||'　'}</td>
+      </tr>
+    </table>`:''}
+    <table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4px">
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px">診断名・既往歴</td>
+        <td style="border:1px solid #aaa;padding:3px 8px" colspan="2">${s.diagnosis||'　'}</td>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px;white-space:nowrap">要介護度</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.careLevel}</td>
+      </tr>
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px">障害者手帳</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.disabilityBook!=='無'?s.disabilityBook+(s.disabilityGrade?' '+s.disabilityGrade+'級':''):'無'}</td>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px">特定疾患</td>
+        <td style="border:1px solid #aaa;padding:3px 8px" colspan="2">${s.specificDisease||'無'}</td>
+      </tr>
+    </table>
+    <table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4px">
+      <thead>
+        <tr>
+          <th style="border:1px solid #aaa;background:#eee;padding:3px 5px;width:60px">ADL</th>
+          <th style="border:1px solid #aaa;background:#eee;padding:3px 5px;width:36px">自立</th>
+          <th style="border:1px solid #aaa;background:#eee;padding:3px 5px;width:44px">見守り</th>
+          <th style="border:1px solid #aaa;background:#eee;padding:3px 5px;width:56px">一部介助</th>
+          <th style="border:1px solid #aaa;background:#eee;padding:3px 5px;width:44px">全介助</th>
+          <th style="border:1px solid #aaa;background:#eee;padding:3px 5px;text-align:left">特記事項・詳細</th>
+        </tr>
+      </thead>
+      <tbody>${adlRowsHtml}</tbody>
+    </table>
+    <table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4px">
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px">日常生活自立度</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.dailyLifeLevel||'　'}</td>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px">認知症</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.dementia==='有'?'有（'+s.dementiaLevel+'）':'無'}${s.dementiaNote?' '+s.dementiaNote:''}</td>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px">薬アレルギー</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.drugAllergy||'無'}</td>
+      </tr>
+    </table>
+    <table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4px">
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px;white-space:nowrap">療養上の問題</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.careProblem==='有'&&s.careProblemItems.length?s.careProblemItems.join('・'):'無'}</td>
+      </tr>
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px">医療処置</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.medProcs&&s.medProcs.length?s.medProcs.join('・')+(s.medProcOther?' / '+s.medProcOther:''):'なし'}</td>
+      </tr>
+      <tr>
+        <td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px">家族の介護力</td>
+        <td style="border:1px solid #aaa;padding:3px 8px">${s.familyCareItems&&s.familyCareItems.length?s.familyCareItems.join('・')+(s.familyCareOther?' '+s.familyCareOther:''):'　'}</td>
+      </tr>
+    </table>
+    <table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4px">
+      <tr><td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px;width:130px">利用者・ご家族の希望</td><td style="border:1px solid #aaa;padding:5px 8px;min-height:36px">${s.wishes||'　'}</td></tr>
+      <tr><td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px">その他①</td><td style="border:1px solid #aaa;padding:5px 8px;min-height:32px">${s.other1||'　'}</td></tr>
+      <tr><td style="border:1px solid #aaa;background:#eee;font-weight:700;padding:3px 6px">その他②</td><td style="border:1px solid #aaa;padding:5px 8px;min-height:32px">${s.other2||'　'}</td></tr>
+    </table>
+    <p style="font-size:7.5pt;margin-top:6px;color:#555">この情報を提供することについて、ご本人またはご家族から同意をいただいています。</p>
+  </div>`;
+}
+
+function genSimplePage(s,pBase){
+  const levels=['自立','見守り','一部介助','全介助'];
+  const _simpleRow=(r,bg='#f5f5f5')=>{
+    const v=s[r.key]||'';
+    const note=s[r.note]||'';
+    const subTxt=r.sub&&r.sub.length?r.sub.map(sb=>{const sv=s[sb.id];return sv?`${sb.label}:${sv}`:'';}).filter(Boolean).join(' '):'';
+    const noteCell=subTxt?`<span style="color:#555;font-size:7.5pt">${subTxt}</span>${note?'  '+note:''}`:(note||'');
+    return `<tr>
+      <td style="border:1px solid #ccc;background:${bg};font-weight:700;padding:3px 5px;text-align:center;width:60px;font-size:8pt">${r.label}</td>
+      ${levels.map(l=>`<td style="border:1px solid #ccc;text-align:center;padding:3px;width:36px;font-size:10pt">${v===l?'●':'○'}</td>`).join('')}
+      <td style="border:1px solid #ccc;padding:3px 5px;font-size:7.5pt">${noteCell}</td>
+    </tr>`;
+  };
+  const adlTableHtml=`<table style="width:100%;border-collapse:collapse;font-size:8.5pt">
+    <thead><tr>
+      <th style="border:1px solid #ccc;background:#e8e8e8;padding:3px 5px;width:60px;text-align:center">項目</th>
+      <th style="border:1px solid #ccc;background:#e8e8e8;padding:3px 4px;width:36px;text-align:center">自立</th>
+      <th style="border:1px solid #ccc;background:#e8e8e8;padding:3px 4px;width:44px;text-align:center">見守り</th>
+      <th style="border:1px solid #ccc;background:#e8e8e8;padding:3px 4px;width:54px;text-align:center">一部介助</th>
+      <th style="border:1px solid #ccc;background:#e8e8e8;padding:3px 4px;width:44px;text-align:center">全介助</th>
+      <th style="border:1px solid #ccc;background:#e8e8e8;padding:3px 5px;text-align:left">特記事項</th>
+    </tr></thead>
+    <tbody>
+      ${adlRows.map(r=>_simpleRow(r,'#f5f5f5')).join('')}
+      <tr><td colspan="6" style="border:1px solid #ccc;background:#f0fdf4;font-size:7pt;font-weight:700;padding:2px 5px;color:#166534">IADL</td></tr>
+      ${iadlRows.map(r=>_simpleRow(r,'#fffde7')).join('')}
+    </tbody>
+  </table>`;
+  return `
+  <div style="${pBase}width:210mm;min-height:297mm;padding:15mm 15mm;page-break-after:always;font-size:9pt">
+    <h1 style="text-align:center;font-size:15pt;font-weight:900;border-bottom:3px solid #000;padding-bottom:8px;margin-bottom:14px">入居支援情報提供シート</h1>
+    <div contenteditable="true" spellcheck="false" class="pe" style="text-align:right;font-size:8pt;margin-bottom:10px">情報提供日：${fmtDate(s.faxDate)}　情報提供者：えんケア（担当：足立）</div>
+    <table style="width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:12px">
+      <tr style="background:#2563eb;color:#fff"><th colspan="4" style="padding:5px 10px;text-align:left">基本情報</th></tr>
+      <tr><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px;width:100px">氏名</td><td style="border:1px solid #ddd;padding:5px 10px"><strong>${s.residentName||'　'}</strong>　様</td><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px;width:80px">フリガナ</td><td style="border:1px solid #ddd;padding:5px 10px">${s.residentKana||'　'}</td></tr>
+      <tr><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px">生年月日</td><td style="border:1px solid #ddd;padding:5px 10px">${s.residentBY?s.residentBY+'年'+s.residentBM+'月'+s.residentBD+'日（'+s.residentAge+'歳）':''}</td><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px">性別</td><td style="border:1px solid #ddd;padding:5px 10px">${s.residentGender}</td></tr>
+      <tr><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px">住所</td><td style="border:1px solid #ddd;padding:5px 10px" colspan="3">${s.residentAddress||'　'}</td></tr>
+    </table>
+    <table style="width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:12px">
+      <tr style="background:#2563eb;color:#fff"><th colspan="4" style="padding:5px 10px;text-align:left">介護・医療情報</th></tr>
+      <tr><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px;width:100px">要介護度</td><td style="border:1px solid #ddd;padding:5px 10px">${s.careLevel}</td><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px;width:80px">認知症</td><td style="border:1px solid #ddd;padding:5px 10px">${s.dementia==='有'?'有（'+s.dementiaLevel+'）':'無'}</td></tr>
+      <tr><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px">診断名・既往歴</td><td style="border:1px solid #ddd;padding:5px 10px" colspan="3">${s.diagnosis||'　'}</td></tr>
+      <tr><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px;vertical-align:top">主なADL</td><td style="border:1px solid #ddd;padding:0" colspan="3">${adlTableHtml}</td></tr>
+      <tr><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px">医療処置</td><td style="border:1px solid #ddd;padding:5px 10px" colspan="3">${s.medProcs&&s.medProcs.length?s.medProcs.join('・'):'なし'}</td></tr>
+    </table>
+    ${s.showEmergency||s.showDoctor?`
+    <table style="width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:12px">
+      <tr style="background:#2563eb;color:#fff"><th colspan="4" style="padding:5px 10px;text-align:left">連絡先情報</th></tr>
+      ${s.showEmergency&&s.emergencyContacts.length?s.emergencyContacts.map((e,i)=>`<tr><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px">緊急連絡先${i+1}</td><td style="border:1px solid #ddd;padding:5px 10px">${e.name||'　'}（${e.rel||'　'}）</td><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px">電話</td><td style="border:1px solid #ddd;padding:5px 10px">${e.phone||'　'}</td></tr>`).join(''):''}
+      ${s.showDoctor&&s.doctorHospital?`<tr><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px">かかりつけ医</td><td style="border:1px solid #ddd;padding:5px 10px">${s.doctorHospital}（${s.doctorName}）</td><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px">TEL</td><td style="border:1px solid #ddd;padding:5px 10px">${s.doctorPhone||'　'}</td></tr>`:''}
+    </table>`:''}
+    <table style="width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:12px">
+      <tr style="background:#2563eb;color:#fff"><th colspan="2" style="padding:5px 10px;text-align:left">ご家族・ご本人の希望・その他</th></tr>
+      <tr><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px;white-space:nowrap;vertical-align:top;width:120px">利用者・ご家族の希望</td><td style="border:1px solid #ddd;padding:8px 10px;min-height:50px;line-height:1.7">${s.wishes||'　'}</td></tr>
+      ${s.other1?`<tr><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px;vertical-align:top">その他①</td><td style="border:1px solid #ddd;padding:8px 10px;line-height:1.7">${s.other1}</td></tr>`:''}
+      ${s.other2?`<tr><td style="border:1px solid #ddd;background:#f5f5f5;font-weight:700;padding:5px 10px;vertical-align:top">その他②</td><td style="border:1px solid #ddd;padding:8px 10px;line-height:1.7">${s.other2}</td></tr>`:''}
+    </table>
+    <p style="font-size:7.5pt;color:#555">この情報を提供することについて、ご本人またはご家族から同意をいただいています。</p>
+  </div>`;
+}
+
+// ---- PDF直接ダウンロード（外部ライブラリ不要・純粋JS実装）----
+
+// スタイルシートを収集してCSS変数を解決
+function _collectPageStyles(){
+  var css='';
+  var root=getComputedStyle(document.documentElement);
+  Array.from(document.styleSheets).forEach(function(ss){
+    try{Array.from(ss.cssRules).forEach(function(r){css+=r.cssText+'\n';});}catch(e){}
+  });
+  css=css.replace(/var\(--([^,)]+)(?:,[^)]+)?\)/g,function(m,name){
+    var v=root.getPropertyValue('--'+name.trim()).trim();
+    return v||m;
+  });
+  return css;
+}
+
+// 1ページをSVG foreignObject経由でcanvasに描画
+function _renderPageToCanvas(pageEl,styleText,W,H){
+  return new Promise(function(resolve,reject){
+    var clone=pageEl.cloneNode(true);
+    clone.querySelectorAll('.pe-edit-hint').forEach(function(el){el.remove();});
+    // selectを選択値テキストに置換
+    clone.querySelectorAll('select').forEach(function(sel){
+      var idx=sel.selectedIndex;
+      var text=idx>=0?sel.options[idx].text:'';
+      var td=sel.closest('td');
+      if(td){td.textContent=text;td.style.padding='5px 8px';}
+      else{var sp=document.createElement('span');sp.textContent=text;sel.parentNode.replaceChild(sp,sel);}
+    });
+    clone.querySelectorAll('[contenteditable]').forEach(function(el){el.removeAttribute('contenteditable');});
+
+    var svgSrc='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'">'
+      +'<foreignObject x="0" y="0" width="'+W+'" height="'+H+'">'
+      +'<html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8">'
+      +'<style>*{box-sizing:border-box}'+styleText+'</style></head>'
+      +'<body style="margin:0;padding:0;background:#fff">'+clone.outerHTML+'</body>'
+      +'</html></foreignObject></svg>';
+
+    var blob=new Blob([svgSrc],{type:'image/svg+xml;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var img=new Image(W,H);
+    img.onload=function(){
+      var canvas=document.createElement('canvas');
+      canvas.width=W*2;canvas.height=H*2;
+      var ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,W*2,H*2);
+      try{ctx.drawImage(img,0,0,W*2,H*2);}catch(e){console.warn('drawImage:',e);}
+      URL.revokeObjectURL(url);
+      resolve(canvas);
+    };
+    img.onerror=function(e){URL.revokeObjectURL(url);reject(e);};
+    img.src=url;
+  });
+}
+
+// JPEG配列からPDFバイナリを生成
+function _buildPdfBinary(jpegs,pw,ph){
+  var te=new TextEncoder();
+  var enc=function(s){return te.encode(s);};
+  var n=jpegs.length;
+  var chunks=[];
+  var pos=0;
+  var write=function(d){var b=(typeof d==='string')?enc(d):d;chunks.push(b);pos+=b.length;};
+  var offsets={};
+  var writeObj=function(id,c){offsets[id]=pos;write(id+' 0 obj\n'+c+'\nendobj\n');};
+  var writeStream=function(id,dict,data){
+    offsets[id]=pos;
+    write(id+' 0 obj\n'+dict+'\nstream\n');
+    write(data);
+    write('\nendstream\nendobj\n');
+  };
+  write('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+  writeObj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  var kids=Array.from({length:n},function(_,i){return (5+i*3)+' 0 R';}).join(' ');
+  writeObj(2,'<< /Type /Pages /Kids ['+kids+'] /Count '+n+' >>');
+  for(var i=0;i<n;i++){
+    var j=jpegs[i];
+    writeStream(3+i*3,'<< /Type /XObject /Subtype /Image /Width '+j.width+' /Height '+j.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+j.bytes.length+' >>',j.bytes);
+    var cs='q '+pw+' 0 0 '+ph+' 0 0 cm /Im'+i+' Do Q';
+    writeStream(4+i*3,'<< /Length '+cs.length+' >>',enc(cs));
+    writeObj(5+i*3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Contents '+(4+i*3)+' 0 R /Resources << /XObject << /Im'+i+' '+(3+i*3)+' 0 R >> >> >>');
+  }
+  var maxId=2+n*3;
+  var xref=pos;
+  write('xref\n0 '+(maxId+1)+'\n0000000000 65535 f \n');
+  for(var k=1;k<=maxId;k++) write(((offsets[k]||0).toString().padStart(10,'0'))+' 00000 n \n');
+  write('trailer\n<< /Size '+(maxId+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  var total=chunks.reduce(function(s,c){return s+c.length;},0);
+  var result=new Uint8Array(total);
+  var off=0;
+  chunks.forEach(function(c){result.set(c,off);off+=c.length;});
+  return result;
+}
+
+// 印刷ガイドをモーダル表示（fallback）
+function _showPrintGuide(){
+  var g=document.createElement('div');
+  g.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border:2px solid #16a34a;border-radius:12px;padding:28px;z-index:99999;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.4);min-width:340px';
+  g.innerHTML='<div style="font-size:17px;font-weight:700;margin-bottom:16px">📄 PDFとして保存する手順</div>'
+    +'<div style="font-size:13px;line-height:2.4;margin-bottom:20px;text-align:left">'
+    +'① 下の「印刷を開く」ボタンをクリック<br>'
+    +'② プリンタ欄で <strong>「PDFとして保存」</strong> を選択<br>'
+    +'③ 「保存」をクリック<br>'
+    +'<span style="color:#666;font-size:11px">→ ダウンロードフォルダに自動保存されます</span>'
+    +'</div>'
+    +'<div style="display:flex;gap:8px;justify-content:center">'
+    +'<button onclick="this.closest(\'div\').parentElement.remove();window.print()" style="padding:10px 22px;background:#16a34a;color:#fff;border:none;border-radius:7px;cursor:pointer;font-size:14px;font-weight:700">🖨️ 印刷を開く</button>'
+    +'<button onclick="this.closest(\'div\').parentElement.remove()" style="padding:10px 16px;background:#64748b;color:#fff;border:none;border-radius:7px;cursor:pointer;font-size:14px">閉じる</button>'
+    +'</div>';
+  document.body.appendChild(g);
+}
+
+window._doPdfDirectDownload=async function(btn){
+  if(btn){btn.disabled=true;btn.textContent='⏳ 生成中...';}
+  try{
+    var content=document.getElementById('printContent');
+    if(!content) throw new Error('printContent not found');
+    var pages=Array.from(content.children);
+    if(!pages.length) throw new Error('no pages');
+
+    var styleText=_collectPageStyles();
+    var A4W=794,A4H=1123; // A4 at 96dpi
+
+    var jpegs=[];
+    for(var i=0;i<pages.length;i++){
+      var canvas=await _renderPageToCanvas(pages[i],styleText,A4W,A4H);
+      var dataUrl=canvas.toDataURL('image/jpeg',0.92);
+      var base64=dataUrl.split(',')[1];
+      var bin=atob(base64);
+      var bytes=new Uint8Array(bin.length);
+      for(var j=0;j<bin.length;j++) bytes[j]=bin.charCodeAt(j);
+      jpegs.push({bytes:bytes,width:canvas.width,height:canvas.height});
+    }
+
+    var pdfBytes=_buildPdfBinary(jpegs,595.28,841.89);
+    var blob=new Blob([pdfBytes],{type:'application/pdf'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;
+    var nm=(typeof state!=='undefined'&&state.residentName)||'利用者様';
+    var dt=new Date().toISOString().split('T')[0];
+    a.download='えんケア_'+nm+'_'+dt+'.pdf';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},3000);
+    if(typeof window._doSaveHistory==='function') window._doSaveHistory(nm,'PDFダウンロード');
+    showNotif('PDFをダウンロードしました ✅');
+  }catch(e){
+    console.error('PDF error:',e);
+    _showPrintGuide();
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='📥 PDFダウンロード';}
+  }
+};
+
+// Global helpers – MEMO template in print preview
+window._peTmplClear=function(){
+  var f=document.getElementById('peMemoVisitForm');if(f)f.style.display='none';
+  var m=document.getElementById('peMemoDiv');if(m)m.innerHTML='';
+  window._peTmplSetActive('');
+};
+window._peTmplSetActive=function(type){
+  var bs=document.getElementById('peBtnStandard'),bv=document.getElementById('peBtnVisit');
+  if(bs){bs.style.background=type==='standard'?'#3730a3':'#e0e7ff';bs.style.color=type==='standard'?'#fff':'#3730a3';bs.style.borderColor=type==='standard'?'#3730a3':'#818cf8';}
+  if(bv){bv.style.background=type==='visit'?'#166534':'#f0fdf4';bv.style.color=type==='visit'?'#fff':'#166534';bv.style.borderColor=type==='visit'?'#166534':'#86efac';}
+};
+window._peTmplStandard=function(){
+  // 見学フォームが開いていたら閉じる
+  var f=document.getElementById('peMemoVisitForm');if(f)f.style.display='none';
+  window._peTmplSetActive('standard');
+  var name=(typeof state!=='undefined'&&state.residentName)||'お客様';
+  var text='平素より、大変お世話になっております。<br>先日は、お電話にてご対応してくださり誠にありがとうございました。<br>この度、御社施設様へ'+name+'様の情報をFAXにて送付させて頂きます。<br>お忙しい中、恐れ入りますが、ご査収の程宜しくお願い致します。<br>今後とも引き続きよろしくお願い致します。';
+  var m=document.getElementById('peMemoDiv');if(m)m.innerHTML=text;
+};
+window._peTmplVisitToggle=function(){
+  var f=document.getElementById('peMemoVisitForm');
+  if(!f)return;
+  var opening=f.style.display==='none';
+  f.style.display=opening?'block':'none';
+  window._peTmplSetActive(opening?'visit':'');
+  if(opening){
+    var d=document.getElementById('peTmplDate');
+    if(d&&!d.value)d.value=new Date().toISOString().split('T')[0];
+    var facEl=document.getElementById('peTmplFac');
+    if(facEl&&!facEl.value&&typeof state!=='undefined')facEl.value=state.faxFacility||'';
+  }
+};
+window._peTmplVisitApply=function(){
+  var facility=(document.getElementById('peTmplFac')||{}).value||'貴施設';
+  var dateVal=(document.getElementById('peTmplDate')||{}).value||'';
+  var timeVal=(document.getElementById('peTmplTime')||{}).value||'';
+  var dateStr='';
+  if(dateVal){var d=new Date(dateVal+'T00:00:00');dateStr=(d.getMonth()+1)+'月'+d.getDate()+'日';}
+  var timeStr=timeVal?timeVal+'より':'';
+  var name=(typeof state!=='undefined'&&state.residentName)||'お客様';
+  var text='平素より、大変お世話になっております。<br>先日は、お電話にてご対応してくださり誠にありがとうございました。<br>この度、御社施設様へ'+name+'様の情報をFAXにて送付させて頂きます。<br>お忙しい中、恐れ入りますが、ご査収の程宜しくお願い致します。<br>また、'+dateStr+timeStr+facility+'様へお伺い致します。<br>今後とも引き続きよろしくお願い致します。';
+  var m=document.getElementById('peMemoDiv');if(m)m.innerHTML=text;
+  var f=document.getElementById('peMemoVisitForm');if(f)f.style.display='none';
+  window._peTmplSetActive('visit');
+};
+
+// Global helper – add a new attachment row in the print preview (flex-row style)
+window._peAddRow=function(btn){
+  var wrap=btn.closest('.attach-wrap'),addDiv=btn.closest('.attach-add');
+  var newRow=document.createElement('div');
+  newRow.className='attach-row';
+  newRow.style.cssText='display:flex;align-items:baseline;font-size:10pt;font-family:inherit;line-height:2';
+  newRow.innerHTML='<span contenteditable="true" spellcheck="false" class="pe" style="flex:1;padding:2px 4px;min-width:0">・ </span>'
+    +'<span contenteditable="true" spellcheck="false" class="pe attach-qty" style="padding:2px 4px;white-space:nowrap;min-width:36px;text-align:right">1通</span>';
+  wrap.insertBefore(newRow,addDiv);
+  var sp=newRow.querySelector('span');sp.focus();
+  var r=document.createRange(),sel=window.getSelection();
+  r.selectNodeContents(sp);r.collapse(false);
+  sel.removeAllRanges();sel.addRange(r);
+};
+
+function openPrintOverlay(name, printHTML, label){
+  const old=document.getElementById('printOverlay');
+  if(old) old.remove();
+  const overlay=document.createElement('div');
+  overlay.id='printOverlay';
+  overlay.style.cssText='position:fixed;inset:0;background:#e2e8f0;z-index:9999;overflow-y:auto;padding:16px';
+  overlay.innerHTML=`
+    <style>
+      .pe[contenteditable]{cursor:text;transition:background .15s}
+      .pe[contenteditable]:hover{background:rgba(37,99,235,.05)!important}
+      .pe[contenteditable]:focus{outline:none!important;background:rgba(37,99,235,.07)!important}
+      .pe-underline[contenteditable]{border-bottom:2px solid #1d4ed8!important;outline:none!important;cursor:text}
+      .pe-underline[contenteditable]:focus{border-bottom-color:#2563eb!important}
+      .attach-qty{color:#333;font-weight:500}
+      .pe-memo[contenteditable]{outline:none!important;cursor:text}
+      .pe-memo[contenteditable]:focus{outline:none!important}
+      @media print{
+        .pe[contenteditable]:not(.pe-memo){outline:none!important;background:transparent!important}
+        .pe-memo[contenteditable]{outline:none!important;background-color:transparent!important}
+        .pe-underline[contenteditable]{border-bottom:2px solid #1d4ed8!important}
+        .pe-edit-hint{display:none!important}
+        .pe-select{-webkit-appearance:none;appearance:none;pointer-events:none}
+      }
+    </style>
+    <div class="pov-header pe-edit-hint" style="position:sticky;top:0;z-index:10;background:linear-gradient(135deg,#1e40af,#7c3aed);color:#fff;padding:12px 20px;border-radius:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 12px rgba(0,0,0,.2)">
+      <div>
+        <div style="font-size:15px;font-weight:700">${label||'📄 印刷プレビュー'} — ${name}</div>
+        <div style="font-size:11px;opacity:.8;margin-top:3px">PDFダウンロード → ブラウザの印刷ダイアログで「PDFに保存」を選択</div>
+        <div style="font-size:11px;margin-top:5px;background:rgba(255,255,255,.18);padding:4px 10px;border-radius:20px;display:inline-block">✏️ 青い下線の項目はクリックして直接編集できます</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0;align-items:center">
+        <button onclick="window._doPdfDirectDownload(this)" style="padding:10px 20px;background:#16a34a;color:#fff;border:none;border-radius:7px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;display:flex;align-items:center;gap:6px">📥 PDFダウンロード</button>
+        <button onclick="(function(n,l){try{window._doSaveHistory(n,l);showNotif('履歴に保存しました ✅');}catch(e){showNotif('保存でエラーが発生しました');}})('${name.replace(/\\/g,'').replace(/'/g,'').replace(/"/g,'')}','${(label||'').replace(/\\/g,'').replace(/'/g,'').replace(/"/g,'')}')" style="padding:10px 16px;background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:7px;cursor:pointer;font-size:12px;font-family:inherit">📋 履歴に保存</button>
+        <button onclick="document.getElementById('printOverlay').remove()" style="padding:10px 16px;background:#475569;color:#fff;border:none;border-radius:7px;cursor:pointer;font-size:13px;font-family:inherit">✕ 閉じる</button>
+      </div>
+    </div>
+    <div id="printContent" style="background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.18);border-radius:4px;overflow:hidden">${printHTML}</div>`;
+  document.body.appendChild(overlay);
+  overlay.scrollTop=0;
+  // Auto-make all data cells editable
+  requestAnimationFrame(()=>{
+    const content=document.getElementById('printContent');
+    if(!content) return;
+    const hdrBg=['background:#eee','background:#f0f0f0','background:#f5f5f5','background:#f8f8f8','background:#d0d0d0','background:#2563eb','background:#555'];
+    content.querySelectorAll('td').forEach(td=>{
+      if(td.getAttribute('contenteditable')) return; // already handled
+      if(td.querySelector('table')) return;           // skip cells with nested tables
+      const style=td.getAttribute('style')||'';
+      if(hdrBg.some(b=>style.includes(b))) return;   // skip header/label cells
+      td.contentEditable='true';
+      td.spellcheck=false;
+      td.classList.add('pe');
+    });
+  });
+}
+
+function doPrintQuick(){
+  const name=state.residentName||'利用者様';
+  const printHTML=generatePrintHTML({outFax:true,outIntro:true,outInfo:false,outMed:false});
+  openPrintOverlay(name, printHTML, '📠 FAX送付状 ＋ お客様紹介シート（2枚）');
+  showNotif('FAX + 紹介シートのプレビューを表示しました');
+}
+
+function doPrintNoFax(){
+  const name=state.residentName||'利用者様';
+  const printHTML=generatePrintHTML({outFax:false,outIntro:true,outInfo:true,outMed:state.medications&&state.medications.length>0});
+  openPrintOverlay(name, printHTML, '📄 FAX送付状なし（紹介シート・情報提供シート）');
+  showNotif('FAX送付状なしのプレビューを表示しました');
+}
+
+function doPrint(){
+  const name=state.residentName||'利用者様';
+  const printHTML=generatePrintHTML();
+  openPrintOverlay(name, printHTML, '📄 書類セット全ページ');
+  showNotif('プレビューを表示しました');
+}
+
+// ============================================================
+//  送信履歴システム
+// ============================================================
+// ===== 履歴システム v2 : 利用者ベース構造 =====
+const HISTORY_KEY='encare_send_history';      // 旧形式（移行用）
+const RESIDENTS_KEY='encare_residents_v1';    // 新形式
+
+function loadResidents(){
+  try{ return JSON.parse(localStorage.getItem(RESIDENTS_KEY)||'[]'); }
+  catch(e){ return []; }
+}
+function saveResidents(arr){
+  localStorage.setItem(RESIDENTS_KEY, JSON.stringify(arr));
+}
+// 旧形式ロード（移行時のみ使用）
+function _loadLegacyHistory(){
+  try{ return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); }
+  catch(e){ return []; }
+}
+
+// 利用者IDを氏名+生年から生成
+function _getResidentId(s){
+  const name=(s.residentName||'').replace(/\s/g,'');
+  if(!name) return 'unknown_'+Date.now();
+  return (name+'_'+(s.residentBY||'')+(s.residentBM||'')+(s.residentBD||'')).replace(/\W/g,'');
+}
+
+// 旧履歴データを新形式に移行
+function _migrateOldHistory(){
+  const old=_loadLegacyHistory();
+  if(!old.length) return;
+  const residents=loadResidents();
+  old.forEach(entry=>{
+    const s=entry.stateSnapshot||{};
+    const resId=_getResidentId({residentName:entry.residentName,...s});
+    let res=residents.find(r=>r.id===resId);
+    if(!res){
+      res={id:resId,residentName:entry.residentName||s.residentName||'不明',
+        residentKana:s.residentKana||'',careLevel:s.careLevel||'',
+        createdAt:entry.savedAt,updatedAt:entry.savedAt,state:s,sends:[]};
+      residents.unshift(res);
+    }
+    const sendId=entry.id||Date.now();
+    if(!res.sends.find(sd=>sd.id===sendId)){
+      res.sends.push({id:sendId,facility:entry.faxFacility||'',person:entry.faxPerson||'',
+        faxDate:entry.faxDate||'',savedAt:entry.savedAt,pages:entry.pages||[],label:entry.label||'',
+        faxState:{faxFacility:s.faxFacility,faxPerson:s.faxPerson,faxDate:s.faxDate,
+          faxSubject:s.faxSubject,faxMemo:s.faxMemo,outFax:s.outFax,outIntro:s.outIntro,
+          outInfo:s.outInfo,outMed:s.outMed,outputVersion:s.outputVersion}});
+    }
+  });
+  saveResidents(residents);
+  localStorage.removeItem(HISTORY_KEY);
+  showNotif('履歴データを新形式に移行しました ✅');
+}
+
+// プレビューから呼ばれる：利用者マスター更新 + 送付記録追加
+window._doSaveHistory=function(residentName, label){
+  try{
+    const s=JSON.parse(JSON.stringify(state));
+    const resId=_getResidentId(s);
+    const residents=loadResidents();
+    const now=new Date();
+    const nowISO=now.toISOString();
+    let res=residents.find(r=>r.id===resId);
+    if(!res){
+      res={id:resId,residentName:residentName||s.residentName||'不明',
+        residentKana:s.residentKana||'',careLevel:s.careLevel||'',
+        createdAt:nowISO,updatedAt:nowISO,state:s,sends:[]};
+      residents.unshift(res);
+    } else {
+      res.residentName=residentName||s.residentName||res.residentName;
+      res.residentKana=s.residentKana||res.residentKana;
+      res.careLevel=s.careLevel||res.careLevel;
+      res.updatedAt=nowISO;
+      res.state=s; // 最新stateで上書き
+      // 先頭に移動
+      const idx=residents.indexOf(res);
+      if(idx>0){ residents.splice(idx,1); residents.unshift(res); }
+    }
+    const pages=[];
+    if(s.outFax) pages.push('FAX送付状');
+    if(s.outIntro) pages.push('紹介シート');
+    if(s.outInfo) pages.push(s.outputVersion==='simple'?'情報シート(簡易)':'情報シート(詳細)');
+    if(s.outMed&&s.medications&&s.medications.length) pages.push('服薬情報');
+    res.sends.unshift({id:now.getTime(),facility:s.faxFacility||'—',person:s.faxPerson||'',
+      faxDate:s.faxDate||nowISO.split('T')[0],savedAt:nowISO,pages,label:label||'',
+      faxState:{faxFacility:s.faxFacility,faxPerson:s.faxPerson,faxDate:s.faxDate,
+        faxSubject:s.faxSubject,faxMemo:s.faxMemo,outFax:s.outFax,outIntro:s.outIntro,
+        outInfo:s.outInfo,outMed:s.outMed,outputVersion:s.outputVersion}});
+    saveResidents(residents);
+  }catch(e){console.error('履歴保存エラー:',e);}
+};
+
+const _historyFields=['residentKana','residentName','residentBY','residentBM','residentBD','residentGender','residentPhone','residentAddress','residentZip','residentPref','residentAddr','consultKana','consultName','consultAddress','consultZip','consultPref','consultAddr','consultTel','consultFax','consultReq','introNote','facilityName','roomType','careLevel','moveInTiming','budget','familyStructure','wishText','other1','other2','faxDate','faxFacility','faxPerson','faxSubject','faxMemo','introContact','diagnosis'];
+const _historyChecks=['outFax','outIntro','outInfo','outMed','showIntroContact'];
+
+// ===== 住所分割・結合 =====
+const PREFS=['北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県','茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県','新潟県','富山県','石川県','福井県','山梨県','長野県','岐阜県','静岡県','愛知県','三重県','滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県','鳥取県','島根県','岡山県','広島県','山口県','徳島県','香川県','愛媛県','高知県','福岡県','佐賀県','長崎県','熊本県','大分県','宮崎県','鹿児島県','沖縄県'];
+
+// 都道府県セレクトの選択肢を初期化
+function initPrefSelects(){
+  const opts=PREFS.map(p=>`<option value="${p}">${p}</option>`).join('');
+  ['residentPref','consultPref'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el) return;
+    el.innerHTML='<option value="">都道府県</option>'+opts;
+  });
+}
+
+// 郵便番号 自動ハイフン挿入
+function autoZip(el, pfx){
+  const pos=el.selectionStart;
+  let v=el.value.replace(/[^\d]/g,''); // 数字のみ抽出
+  if(v.length>7) v=v.slice(0,7);
+  if(v.length>3) v=v.slice(0,3)+'-'+v.slice(3);
+  el.value=v;
+  // カーソル位置補正（ハイフン挿入でずれる場合）
+  try{ el.setSelectionRange(pos+(v.length>3&&pos===3?1:0), pos+(v.length>3&&pos===3?1:0)); }catch(e){}
+  S(pfx+'Zip', v);
+  pfx==='resident' ? buildResidentAddr() : buildConsultAddr();
+}
+
+// 住所パーツ→結合して state.residentAddress を更新
+function buildResidentAddr(){
+  const zip=state.residentZip||'';
+  const pref=state.residentPref||'';
+  const addr=state.residentAddr||'';
+  const full=(zip?'〒'+zip+' ':'')+pref+addr;
+  state.residentAddress=full;
+  const el=document.getElementById('residentAddress'); if(el) el.value=full;
+}
+function buildConsultAddr(){
+  const zip=state.consultZip||'';
+  const pref=state.consultPref||'';
+  const addr=state.consultAddr||'';
+  const full=(zip?'〒'+zip+' ':'')+pref+addr;
+  state.consultAddress=full;
+  const el=document.getElementById('consultAddress'); if(el) el.value=full;
+}
+
+// 結合住所文字列→パーツに分解してUIを更新
+function parseAndSetAddress(combined, pfx){
+  if(!combined) return;
+  let rem=combined.trim().replace(/^〒/,'');
+  // 郵便番号
+  const zipM=rem.match(/^(\d{3}-?\d{4})\s*/);
+  let zip='', pref='', addr='';
+  if(zipM){ zip=zipM[1]; rem=rem.slice(zipM[0].length); }
+  // 都道府県
+  const pf=PREFS.find(p=>rem.startsWith(p));
+  if(pf){ pref=pf; rem=rem.slice(pf.length); }
+  addr=rem.trim();
+  // stateに反映
+  state[pfx+'Zip']=zip; state[pfx+'Pref']=pref; state[pfx+'Addr']=addr;
+  const zipEl=document.getElementById(pfx+'Zip'); if(zipEl) zipEl.value=zip;
+  const prefEl=document.getElementById(pfx+'Pref'); if(prefEl) prefEl.value=pref;
+  const addrEl=document.getElementById(pfx+'Addr'); if(addrEl) addrEl.value=addr;
+}
+
+function _restoreHistoryState(snap){
+  Object.assign(state, snap);
+  _historyFields.forEach(f=>{const el=document.getElementById(f);if(el)el.value=snap[f]||'';});
+  _historyChecks.forEach(k=>{const el=document.getElementById(k);if(el)el.checked=!!snap[k];});
+  [...adlRows,...iadlRows].forEach(r=>{
+    document.querySelectorAll(`input[name="${r.key}"]`).forEach(el=>el.checked=false);
+    const sv=snap[r.key];
+    if(sv){ const rad=document.querySelector(`input[name="${r.key}"][value="${sv}"]`); if(rad) rad.checked=true; }
+    const ni=document.getElementById('inp_'+r.note);
+    if(ni) ni.value=snap[r.note]||'';
+    if(r.sub) r.sub.forEach(sb=>{
+      const sv=snap[sb.id]||sb.opts[0];
+      const subRad=document.querySelector(`input[name="${sb.id}"][value="${sv}"]`);
+      if(subRad) subRad.checked=true;
+    });
+  });
+  if(snap.medications) renderMeds();
+  if(snap.emergencyContacts) renderEC();
+  // 住所の復元：新形式(zip/pref/addr)があればそのまま、なければ旧combined形式をパース
+  if(snap.residentZip||snap.residentPref||snap.residentAddr){
+    ['residentZip','residentPref','residentAddr'].forEach(f=>{const el=document.getElementById(f);if(el)el.value=snap[f]||'';});
+    buildResidentAddr();
+  } else if(snap.residentAddress){
+    parseAndSetAddress(snap.residentAddress,'resident'); buildResidentAddr();
+  }
+  if(snap.consultZip||snap.consultPref||snap.consultAddr){
+    ['consultZip','consultPref','consultAddr'].forEach(f=>{const el=document.getElementById(f);if(el)el.value=snap[f]||'';});
+    buildConsultAddr();
+  } else if(snap.consultAddress){
+    parseAndSetAddress(snap.consultAddress,'consult'); buildConsultAddr();
+  }
+  syncQuickBar(); calcAge(); calcEraFromWestern(); updateTabBadges(); // calcEraFromWesternは履歴復元時の元号UI同期用
+}
+
+// 利用者データをフォームに読み込んで編集
+function editResidentFromHistory(resId){
+  const res=loadResidents().find(r=>r.id===resId);
+  if(!res){showNotif('データが見つかりません');return;}
+  _restoreHistoryState(res.state);
+  state._editingResidentId=resId;
+  document.getElementById('printOverlay')&&document.getElementById('printOverlay').remove();
+  switchTab('basic');
+  showNotif('👤 '+res.residentName+'さんのデータを読み込みました。編集後、再度出力してください ✅');
+}
+
+// 利用者データを引き継いで別施設へ送付
+function sendToFacilityFromHistory(resId){
+  const res=loadResidents().find(r=>r.id===resId);
+  if(!res) return;
+  const snap=JSON.parse(JSON.stringify(res.state));
+  snap.faxFacility=''; snap.faxPerson=''; snap.faxSubject=''; snap.faxMemo='';
+  _restoreHistoryState(snap);
+  state._editingResidentId=resId;
+  document.getElementById('printOverlay')&&document.getElementById('printOverlay').remove();
+  switchTab('send');
+  document.getElementById('faxFacility').focus();
+  showNotif('📤 '+res.residentName+'さんのデータを引き継ぎました。宛先施設を入力してください');
+}
+
+// 特定の送付履歴を再出力 → 出力選択モーダルを表示
+function replaySendFromHistory(resId, sendId){
+  const res=loadResidents().find(r=>r.id===resId);
+  if(!res) return;
+  const send=res.sends.find(s=>s.id===sendId);
+  if(!send) return;
+  showReplayOutputModal(res, send);
+}
+
+function showReplayOutputModal(res, send){
+  const fs=send.faxState||{};
+  const outFax   = fs.outFax   !==false;
+  const outIntro = fs.outIntro !==false;
+  const outInfo  = fs.outInfo  !==false;
+  const outMed   = fs.outMed   !==false;
+  const ver      = fs.outputVersion||'detailed';
+  const hasMed   = res.state&&res.state.medications&&res.state.medications.length>0;
+
+  const old=document.getElementById('replayModal');
+  if(old) old.remove();
+
+  const modal=document.createElement('div');
+  modal.id='replayModal';
+  modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  modal.innerHTML=`
+    <div style="background:#fff;border-radius:14px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden;font-family:inherit">
+      <!-- ヘッダー -->
+      <div style="background:linear-gradient(135deg,#1e40af,#7c3aed);padding:14px 18px">
+        <div style="color:#fff;font-weight:700;font-size:14px">🖨️ 出力するページを選択</div>
+        <div style="color:#bfdbfe;font-size:11px;margin-top:3px">
+          👤 ${_esc(res.residentName)} ／ 🏢 ${_esc(send.facility||'施設未設定')}
+        </div>
+      </div>
+      <!-- 出力ページ選択 -->
+      <div style="padding:18px">
+        <div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:10px;letter-spacing:.05em">出力するページ</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;transition:background .15s" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background=''">
+            <input type="checkbox" id="ro_fax" ${outFax?'checked':''} style="width:16px;height:16px;cursor:pointer">
+            <div><div style="font-size:13px;font-weight:600;color:#1e293b">① FAX送付状</div><div style="font-size:11px;color:#64748b">送付日・施設名・MEMO欄</div></div>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background=''">
+            <input type="checkbox" id="ro_intro" ${outIntro?'checked':''} style="width:16px;height:16px;cursor:pointer">
+            <div><div style="font-size:13px;font-weight:600;color:#1e293b">② お客様紹介シート</div><div style="font-size:11px;color:#64748b">基本情報・希望事項の概要</div></div>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background=''">
+            <input type="checkbox" id="ro_info" ${outInfo?'checked':''} style="width:16px;height:16px;cursor:pointer" onchange="document.getElementById('ro_verRow').style.display=this.checked?'flex':'none'">
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#1e293b">③ 入居支援情報提供シート</div>
+              <div style="font-size:11px;color:#64748b">ADL・医療・介護情報の詳細</div>
+            </div>
+          </label>
+          <!-- バージョン選択（③が選択時のみ表示） -->
+          <div id="ro_verRow" style="display:${outInfo?'flex':'none'};align-items:center;gap:10px;padding:8px 12px 8px 38px;background:#f0f9ff;border-radius:8px;border:1px solid #bae6fd">
+            <span style="font-size:11px;color:#0369a1;font-weight:600">バージョン：</span>
+            <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer">
+              <input type="radio" name="ro_ver" value="detailed" ${ver!=='simple'?'checked':''} style="cursor:pointer"> 📋 詳細版
+            </label>
+            <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer">
+              <input type="radio" name="ro_ver" value="simple" ${ver==='simple'?'checked':''} style="cursor:pointer"> 📄 簡易版
+            </label>
+          </div>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;${!hasMed?'opacity:.45;':''}">
+            <input type="checkbox" id="ro_med" ${outMed&&hasMed?'checked':''} ${!hasMed?'disabled':''} style="width:16px;height:16px;cursor:pointer">
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#1e293b">④ 服薬情報</div>
+              <div style="font-size:11px;color:#64748b">${hasMed?'登録済みのお薬一覧':'服薬情報が登録されていません'}</div>
+            </div>
+          </label>
+        </div>
+        <!-- ボタン -->
+        <div style="display:flex;gap:8px">
+          <button onclick="document.getElementById('replayModal').remove()" style="flex:1;padding:10px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:13px;font-family:inherit;color:#475569">キャンセル</button>
+          <button onclick="execReplayOutput('${_esc(res.id)}',${send.id})" style="flex:2;padding:10px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit">🖨️ この設定で出力</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+  // モーダル外クリックで閉じる
+  modal.addEventListener('click', e=>{ if(e.target===modal) modal.remove(); });
+}
+
+function execReplayOutput(resId, sendId){
+  const res=loadResidents().find(r=>r.id===resId);
+  if(!res) return;
+  const send=res.sends.find(s=>s.id===sendId);
+  if(!send) return;
+  // 選択された出力オプションを取得
+  const outFax  =document.getElementById('ro_fax')?.checked||false;
+  const outIntro=document.getElementById('ro_intro')?.checked||false;
+  const outInfo =document.getElementById('ro_info')?.checked||false;
+  const outMed  =document.getElementById('ro_med')?.checked||false;
+  const ver     =document.querySelector('input[name="ro_ver"]:checked')?.value||'detailed';
+  // stateを復元
+  const snap=JSON.parse(JSON.stringify(res.state));
+  if(send.faxState) Object.assign(snap, send.faxState);
+  _restoreHistoryState(snap);
+  // モーダルを閉じてから出力
+  document.getElementById('replayModal')?.remove();
+  const printHTML=generatePrintHTML({outFax,outIntro,outInfo,outMed,outputVersion:ver});
+  const pages=[outFax?'FAX送付状':'',outIntro?'紹介シート':'',outInfo?(ver==='simple'?'情報シート(簡易)':'情報シート(詳細)'):'',outMed?'服薬情報':''].filter(Boolean).join('・');
+  openPrintOverlay(res.residentName, printHTML, `📄 ${pages}`);
+  showNotif('履歴から再出力しました');
+}
+
+// 特定の送付記録を削除
+function deleteSendFromHistory(resId, sendId){
+  if(!confirm('この送付記録を削除しますか？')) return;
+  const residents=loadResidents();
+  const res=residents.find(r=>r.id===resId);
+  if(!res) return;
+  res.sends=res.sends.filter(s=>s.id!==sendId);
+  saveResidents(residents);
+  renderHistoryPanel();
+}
+
+// 利用者ごと削除
+function deleteResidentFromHistory(resId){
+  if(!confirm('この利用者の全データと送付履歴を削除しますか？')) return;
+  saveResidents(loadResidents().filter(r=>r.id!==resId));
+  renderHistoryPanel();
+  showNotif('削除しました');
+}
+
+function clearAllHistory(){
+  if(!confirm('全ての送信履歴を削除しますか？')) return;
+  localStorage.removeItem(RESIDENTS_KEY);
+  localStorage.removeItem(HISTORY_KEY);
+  renderHistoryPanel();
+  showNotif('履歴を全件削除しました');
+}
+
+// ===== データ共有：エクスポート / インポート =====
+function exportHistory(){
+  const residents=loadResidents();
+  if(!residents.length){ showNotif('エクスポートするデータがありません'); return; }
+  const payload={
+    _appName:'えんケア情報送付システム',
+    _version:2,
+    _exportedAt:new Date().toISOString(),
+    _count:residents.length,
+    residents
+  };
+  const json=JSON.stringify(payload, null, 2);
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const now=new Date();
+  const stamp=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+  const a=document.createElement('a');
+  a.href=url; a.download=`encare_data_${stamp}.json`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  showNotif(`📤 ${residents.length}名分のデータをエクスポートしました`);
+}
+
+function importHistory(input){
+  const file=input.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const payload=JSON.parse(e.target.result);
+      // フォーマット検証
+      if(!payload.residents||!Array.isArray(payload.residents)){
+        alert('このファイルはえんケアのデータファイルではありません。');
+        input.value=''; return;
+      }
+      const incoming=payload.residents;
+      const existing=loadResidents();
+      // 既存データと統合（同じIDは新しい方を優先、存在しないIDは追加）
+      const merged=[...existing];
+      let added=0, updated=0;
+      incoming.forEach(newR=>{
+        const idx=merged.findIndex(r=>r.id===newR.id);
+        if(idx>=0){
+          // 更新日時が新しい方を使用
+          const existUpd=new Date(merged[idx].updatedAt||0);
+          const newUpd=new Date(newR.updatedAt||0);
+          if(newUpd>existUpd){ merged[idx]=newR; updated++; }
+        } else {
+          merged.unshift(newR); added++;
+        }
+      });
+      // 更新日時でソート
+      merged.sort((a,b)=>new Date(b.updatedAt||0)-new Date(a.updatedAt||0));
+      saveResidents(merged);
+      renderHistoryPanel();
+      showNotif(`📥 インポート完了：${added}名追加・${updated}名更新`);
+    } catch(err){
+      alert('ファイルの読み込みに失敗しました。正しいエクスポートファイルを選択してください。');
+    }
+    input.value=''; // 同じファイルを再インポートできるようリセット
+  };
+  reader.readAsText(file,'utf-8');
+}
+
+// エスケープ
+function _esc(s){ return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function renderHistoryPanel(){
+  const list=document.getElementById('historyList');
+  if(!list) return;
+  // 旧形式データが残っていれば移行
+  if(localStorage.getItem(HISTORY_KEY)) _migrateOldHistory();
+  const residents=loadResidents();
+  if(!residents.length){
+    list.innerHTML=`<div style="text-align:center;padding:40px 20px;color:#94a3b8">
+      <div style="font-size:36px;margin-bottom:10px">📭</div>
+      <div style="font-size:13px">送信履歴はまだありません</div>
+      <div style="font-size:11px;margin-top:4px">プレビューで「履歴に保存」または「PDFダウンロード」を押すと自動保存されます</div>
+    </div>`;
+    return;
+  }
+  let html=`<div style="font-size:11px;color:#64748b;margin-bottom:10px;padding:0 2px">
+    <strong>${residents.length}名</strong>の利用者データ・${residents.reduce((a,r)=>a+r.sends.length,0)}件の送付履歴
+  </div>`;
+  residents.forEach(res=>{
+    const upd=new Date(res.updatedAt||res.createdAt);
+    const updStr=`${upd.getFullYear()}/${upd.getMonth()+1}/${upd.getDate()}`;
+    const sc=res.sends.length;
+    const facilities=[...new Set(res.sends.map(s=>s.facility).filter(Boolean))];
+    html+=`<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:14px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)">
+      <!-- 利用者ヘッダー -->
+      <div style="background:linear-gradient(135deg,#1e40af,#7c3aed);padding:12px 16px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+          <div>
+            <div style="color:#fff;font-weight:700;font-size:14px">👤 ${_esc(res.residentName)}</div>
+            <div style="color:#bfdbfe;font-size:11px;margin-top:3px">${_esc(res.residentKana)} ／ ${_esc(res.careLevel)||'介護度未設定'} ／ 最終更新：${updStr}</div>
+            ${sc>0?`<div style="color:#93c5fd;font-size:11px;margin-top:4px">📠 ${sc}件送付済 ／ ${facilities.slice(0,3).map(f=>'<span style="background:rgba(255,255,255,.15);padding:1px 6px;border-radius:8px">'+_esc(f)+'</span>').join(' ')}${facilities.length>3?'…':''}</div>`:''}
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end">
+            <button onclick="editResidentFromHistory('${_esc(res.id)}')" style="padding:6px 11px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:7px;cursor:pointer;font-size:11px;font-weight:700;font-family:inherit;white-space:nowrap">✏️ 編集・再送</button>
+            <button onclick="sendToFacilityFromHistory('${_esc(res.id)}')" style="padding:6px 11px;background:#fff;color:#1e40af;border:none;border-radius:7px;cursor:pointer;font-size:11px;font-weight:700;font-family:inherit;white-space:nowrap">📤 別施設へ</button>
+            <button onclick="deleteResidentFromHistory('${_esc(res.id)}')" style="padding:6px 9px;background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.3);border-radius:7px;cursor:pointer;font-size:11px;font-family:inherit" title="この利用者を削除">🗑</button>
+          </div>
+        </div>
+      </div>`;
+    // 送付履歴
+    if(sc>0){
+      html+=`<div>`;
+      res.sends.forEach((send,idx)=>{
+        const dt=new Date(send.savedAt);
+        const dStr=`${dt.getFullYear()}/${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+        const badges=(send.pages||[]).map(p=>`<span style="display:inline-block;padding:1px 6px;background:#dbeafe;color:#1d4ed8;border-radius:8px;font-size:9px;font-weight:600;margin:1px">${p}</span>`).join('');
+        const isLatest=idx===0;
+        html+=`<div style="padding:10px 16px;border-top:1px solid #e2e8f0;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;${isLatest?'background:#fefce8':''}">
+          <div>
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
+              ${isLatest?'<span style="font-size:9px;font-weight:700;padding:1px 6px;background:#fef08a;color:#713f12;border-radius:4px">最新</span>':''}
+              <span style="font-weight:700;font-size:12px;color:#1e293b">🏢 ${_esc(send.facility||'施設名未設定')}</span>
+              ${send.person?`<span style="color:#64748b;font-size:11px">/${_esc(send.person)} 様</span>`:''}
+            </div>
+            <div style="font-size:10px;color:#64748b;margin-bottom:3px">📅 送付日: ${send.faxDate||'—'} ／ 💾 保存: ${dStr}</div>
+            <div>${badges}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <button onclick="replaySendFromHistory('${_esc(res.id)}',${send.id})" style="padding:4px 9px;background:#2563eb;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:10px;font-weight:700;font-family:inherit;white-space:nowrap">🖨️ 再出力</button>
+            <button onclick="deleteSendFromHistory('${_esc(res.id)}',${send.id})" style="padding:4px 9px;background:#fff;color:#dc2626;border:1px solid #fca5a5;border-radius:5px;cursor:pointer;font-size:10px;font-family:inherit;white-space:nowrap">🗑 削除</button>
+          </div>
+        </div>`;
+      });
+      html+=`</div>`;
+    } else {
+      html+=`<div style="padding:10px 16px;color:#94a3b8;font-size:12px;background:#f8fafc">まだ送付していません</div>`;
+    }
+    html+=`</div>`;
+  });
+  list.innerHTML=html;
+}
+
+
+// =================== PDF IMPORT ===================
+let importData = {};
+
+async function loadPDFJS(){
+  if(window.pdfjsLib) return;
+  return new Promise((resolve,reject)=>{
+    const s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload=()=>{
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      resolve();
+    };
+    s.onerror=()=>reject(new Error('PDF.jsの読み込みに失敗しました。インターネット接続を確認してください。'));
+    document.head.appendChild(s);
+  });
+}
+
+function showImportModal(){
+  const old=document.getElementById('importModal');
+  if(old) old.remove();
+  importData={};
+  const m=document.createElement('div');
+  m.id='importModal';
+  m.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px';
+  m.innerHTML=`
+    <div style="background:#fff;border-radius:14px;width:720px;max-height:92vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.35);font-family:inherit">
+      <div style="padding:18px 22px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:1;border-radius:14px 14px 0 0">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#1e293b">📥 PDFからデータを自動入力</div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px">入居支援情報提供シート・紹介シートなどのPDFをアップロードすると項目を自動認識します</div>
+        </div>
+        <button onclick="document.getElementById('importModal').remove()" style="background:none;border:none;font-size:22px;cursor:pointer;color:#94a3b8;line-height:1">✕</button>
+      </div>
+      <div style="padding:20px 22px">
+        <div id="uploadZone" style="border:2.5px dashed #a78bfa;border-radius:12px;padding:30px 20px;text-align:center;cursor:pointer;transition:all .2s;background:#faf5ff"
+          onclick="document.getElementById('pdfFileIn').click()"
+          ondragover="event.preventDefault();this.style.background='#ede9fe';this.style.borderColor='#7c3aed'"
+          ondragleave="this.style.background='#faf5ff';this.style.borderColor='#a78bfa'"
+          ondrop="event.preventDefault();this.style.background='#faf5ff';this.style.borderColor='#a78bfa';handleFileUpload(event.dataTransfer.files[0])">
+          <div style="font-size:40px;margin-bottom:8px">📄🖼️</div>
+          <div style="font-size:14px;font-weight:700;color:#5b21b6">PDF・画像をドロップ、またはクリックして選択</div>
+          <div style="font-size:11px;color:#7c3aed;margin-top:5px">対応形式：PDF（テキスト埋め込み）、PNG・JPG・JPEG・WebP（画像OCR）</div>
+          <div style="font-size:10px;color:#9c7aaa;margin-top:3px">※ 画像OCRは初回のみ言語データ（約30MB）のダウンロードが必要です</div>
+        </div>
+        <input type="file" id="pdfFileIn" accept=".pdf,image/png,image/jpeg,image/jpg,image/webp" style="display:none" onchange="handleFileUpload(this.files[0])">
+        <div id="impProgress" style="display:none;margin-top:16px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+            <div id="impProgressMsg" style="font-size:12px;color:#7c3aed;font-weight:600">PDFを解析中...</div>
+          </div>
+          <div style="height:6px;background:#ede9fe;border-radius:3px"><div id="impBar" style="height:100%;background:linear-gradient(90deg,#7c3aed,#a855f7);border-radius:3px;width:0%;transition:width .4s"></div></div>
+        </div>
+        <div id="impResult" style="display:none;margin-top:18px"></div>
+      </div>
+    </div>`;
+  document.body.appendChild(m);
+}
+
+// ===== ファイル種別振り分け =====
+function handleFileUpload(file){
+  if(!file) return;
+  const imgTypes=['image/png','image/jpeg','image/jpg','image/webp','image/bmp','image/tiff'];
+  if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')){
+    processPDF(file);
+  } else if(imgTypes.includes(file.type)||/\.(png|jpe?g|webp|bmp|tiff?)$/i.test(file.name)){
+    processImage(file);
+  } else {
+    alert('PDF または 画像ファイル（PNG・JPG・JPEG・WebP）を選択してください');
+  }
+}
+
+// ===== 画像OCR処理（Tesseract.js） =====
+async function processImage(file){
+  document.getElementById('uploadZone').style.display='none';
+  const prog=document.getElementById('impProgress');
+  const msg=document.getElementById('impProgressMsg');
+  const bar=document.getElementById('impBar');
+  const result=document.getElementById('impResult');
+  prog.style.display='block';
+  result.style.display='none';
+
+  try{
+    msg.textContent='画像を読み込み中...';
+    bar.style.width='10%';
+
+    // Tesseract.js をCDNから遅延ロード（未ロード時のみ）
+    if(typeof Tesseract==='undefined'){
+      msg.textContent='OCRエンジンを読み込み中...（初回は時間がかかります）';
+      await new Promise((res,rej)=>{
+        const s=document.createElement('script');
+        s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload=res; s.onerror=()=>rej(new Error('Tesseract.jsの読み込みに失敗しました。インターネット接続を確認してください。'));
+        document.head.appendChild(s);
+      });
+    }
+    bar.style.width='20%';
+    msg.textContent='日本語OCRデータを準備中...';
+
+    // 画像をObjectURLへ
+    const imgUrl=URL.createObjectURL(file);
+
+    // Tesseractワーカー作成（日本語＋英数字）
+    const worker=await Tesseract.createWorker('jpn+eng',1,{
+      logger:m=>{
+        if(m.status==='recognizing text'){
+          const pct=Math.round(20+m.progress*70);
+          bar.style.width=pct+'%';
+          msg.textContent=`OCR処理中... ${Math.round(m.progress*100)}%`;
+        }
+      }
+    });
+
+    bar.style.width='30%';
+    msg.textContent='OCR実行中...';
+
+    const {data:{text}}=await worker.recognize(imgUrl);
+    await worker.terminate();
+    URL.revokeObjectURL(imgUrl);
+
+    bar.style.width='90%';
+    msg.textContent='データを解析中...';
+
+    if(!text||text.trim().length<10){
+      throw new Error('テキストを認識できませんでした。画像が鮮明か、または印刷されたテキストが含まれているか確認してください。');
+    }
+
+    // 既存のparsePDFTextに流し込む
+    importData=parsePDFText(text);
+
+    bar.style.width='100%';
+    setTimeout(()=>{
+      prog.style.display='none';
+      showImportResults(importData, text);
+    },300);
+
+  }catch(err){
+    prog.style.display='none';
+    result.style.display='block';
+    result.innerHTML=`
+      <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:16px;color:#991b1b;font-size:12px">
+        <strong>⚠️ 画像の読み取りに失敗しました</strong><br><br>
+        ${err.message}<br><br>
+        <b>ヒント：</b><br>
+        ・画像の解像度が低い場合は認識精度が下がります<br>
+        ・手書き文字の認識は精度が低い場合があります<br>
+        ・インターネット未接続の場合はOCRエンジンを読み込めません
+      </div>`;
+  }
+}
+
+async function processPDF(file){
+  if(!file||file.type!=='application/pdf'){
+    alert('PDFファイルを選択してください');return;
+  }
+  document.getElementById('uploadZone').style.display='none';
+  const prog=document.getElementById('impProgress');
+  prog.style.display='block';
+  const bar=document.getElementById('impBar');
+  const msg=document.getElementById('impProgressMsg');
+
+  try{
+    msg.textContent='PDF.jsを読み込み中...';
+    bar.style.width='10%';
+    await loadPDFJS();
+
+    msg.textContent='PDFを読み込み中...';
+    bar.style.width='25%';
+    const buf=await file.arrayBuffer();
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+
+    msg.textContent=`ページを解析中... (${pdf.numPages}ページ)`;
+    let fullText='';
+    const pageTexts=[];
+    // Extract text preserving approximate layout
+    for(let i=1;i<=pdf.numPages;i++){
+      bar.style.width=`${25+(i/pdf.numPages)*55}%`;
+      const page=await pdf.getPage(i);
+      const vp=page.getViewport({scale:1});
+      const tc=await page.getTextContent();
+      const rows={};
+      tc.items.forEach(item=>{
+        const y=Math.round(vp.height-item.transform[5]);
+        const rowKey=Math.round(y/6)*6;
+        if(!rows[rowKey]) rows[rowKey]=[];
+        rows[rowKey].push({x:item.transform[4],text:item.str});
+      });
+      let pageText='';
+      Object.keys(rows).sort((a,b)=>a-b).forEach(rk=>{
+        const rowText=rows[rk].sort((a,b)=>a.x-b.x).map(i=>i.text).join(' ');
+        pageText+=rowText+'\n';
+      });
+      pageTexts.push(pageText);
+      fullText+=pageText;
+    }
+
+    bar.style.width='85%';
+    msg.textContent='データを解析中...';
+
+    // 複数人検出（サービス利用予約票が2枚以上）
+    const formPages=pageTexts.filter(pt=>
+      pt.includes('サービス利用予約票')||pt.includes('サービス利用予約票')||pt.includes('サービス利用')
+    );
+    const coverText=pageTexts.find(pt=>
+      pt.includes('FAX送信')||pt.includes('FAX送付')||pt.includes('送信用紙')
+    )||'';
+
+    if(formPages.length>=2){
+      bar.style.width='100%';
+      setTimeout(()=>{
+        prog.style.display='none';
+        const persons=formPages.map(pt=>parsePDFText(pt+'\n'+coverText));
+        showPersonSelectorUI(persons, formPages, coverText, fullText);
+      },300);
+    } else {
+      importData=parsePDFText(fullText);
+      bar.style.width='100%';
+      setTimeout(()=>{
+        prog.style.display='none';
+        showImportResults(importData, fullText);
+      },300);
+    }
+
+  }catch(err){
+    prog.style.display='none';
+    document.getElementById('impResult').style.display='block';
+    document.getElementById('impResult').innerHTML=`
+      <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:16px;color:#991b1b;font-size:12px">
+        <strong>⚠️ 読み取りに失敗しました</strong><br><br>
+        ${err.message}<br><br>
+        <b>考えられる原因：</b><br>
+        ・スキャン画像のPDFは対応していません<br>
+        ・暗号化・パスワード付きPDFは対応していません<br>
+        ・インターネット未接続の場合はPDF.jsを読み込めません
+      </div>`;
+  }
+}
+
+function parsePDFText(text){
+  const r={};
+  // Normalize
+  const t=text.replace(/　/g,' ').replace(/　/g,' ').replace(/\r/g,'');
+  const lines=t.split('\n').map(l=>l.trim()).filter(Boolean);
+  const flat=lines.join(' ');
+
+  const find=(patterns)=>{
+    for(const p of patterns){
+      const m=flat.match(p)||t.match(p);
+      if(m) return (m[1]||'').trim().replace(/\s+/g,' ');
+    }
+    return null;
+  };
+  const findLine=(patterns)=>{
+    for(const p of patterns){
+      for(const l of lines){
+        const m=l.match(p);
+        if(m) return (m[1]||'').trim();
+      }
+    }
+    return null;
+  };
+
+  // ===== 氏名 / フリガナ =====
+  r.residentName = find([
+    /利用者様氏名\s+([^\s\d（(]{2,8}[\s　][^\s\d（(]{1,8})/,
+    /利用者氏名\s+([^\s\d（(]{2,8}[\s　][^\s\d（(]{1,8})/,
+    /氏\s*名\s+([^\s\d（(]{2,10}[\s　][^\s\d（(]{1,10})/,
+    /氏\s*名[：:]\s*([^\s]{2,15})/
+  ]);
+  r.residentKana = find([
+    /[\（(]ふりがな[\）)]\s+([ぁ-んァ-ヴーa-zA-Z　\s]{3,30})/,
+    /フリガナ\s+([ァ-ヴーｦ-ﾟa-zA-Z\s]{4,30})/,
+    /ふりがな\s+([ぁ-ん\s]{4,30})/
+  ]);
+
+  // ===== 生年月日 =====
+  const birthMatch = flat.match(/(?:昭和|昭|大正|大|明治|明|平成|平|令和|令)?\s*(\d+)\s*年\s*(\d+)\s*月\s*(\d+)\s*日/);
+  if(birthMatch){
+    // Convert wareki to western year
+    const eraMap={'昭和':1925,'昭':1925,'大正':1911,'大':1911,'明治':1867,'明':1867,'平成':1988,'平':1988,'令和':2018,'令':2018};
+    const eraMatch=flat.match(/(昭和|昭|大正|大|明治|明|平成|平|令和|令)\s*(\d+)\s*年/);
+    if(eraMatch){
+      const base=eraMap[eraMatch[1]]||0;
+      const wy=base+parseInt(eraMatch[2]);
+      r.residentBY=String(wy);
+    } else {
+      r.residentBY=birthMatch[1].length===4?birthMatch[1]:null;
+    }
+    r.residentBM=birthMatch[2];
+    r.residentBD=birthMatch[3];
+  }
+
+  // ===== 性別 =====
+  if(flat.match(/性\s*別[^男女\n]{0,20}男/)||flat.match(/男\s*性/)) r.residentGender='男性';
+  else if(flat.match(/性\s*別[^男女\n]{0,20}女/)||flat.match(/女\s*性/)) r.residentGender='女性';
+
+  // ===== 住所 =====
+  r.residentAddress = find([
+    /住\s*所\s+(〒?\d{3}[\s-]?\d{4}[^\n]{5,40})/,
+    /住\s*所\s+([^\d\n][^\n]{10,50})/
+  ]);
+
+  // ===== 電話番号 =====
+  r.residentPhone = find([
+    /電\s*話\s*番?\s*号\s+([\d\-（()）]{8,15})/,
+    /TEL[：:　 ]*([\d\-（()）]{8,15})/
+  ]);
+
+  // ===== 要介護度 =====
+  // 丸数字対応マップ（①②③④⑤⑥⑦ → 1234567）
+  const _circleNum=(s)=>s.replace(/[①②③④⑤⑥⑦]/,c=>'①②③④⑤⑥⑦'.indexOf(c)+1);
+  const _flatN=_circleNum(flat);
+  const clMatch=_flatN.match(/要\s*介\s*護\s*[（(]?\s*(\d)\s*[）)]?/);
+  if(clMatch) r.careLevel=`要介護${clMatch[1]}`;
+  else {
+    const m2=_flatN.match(/要\s*支\s*援\s*[（(]?\s*(\d)/);
+    if(m2) r.careLevel=`要支援${m2[1]}`;
+  }
+  if(flat.match(/区\s*分\s*変\s*更\s*中/)) r.careLevelStatus='区分変更中';
+  else if(flat.match(/申\s*請\s*中/)) r.careLevelStatus='申請中';
+
+  // ===== 診断名・既往歴 =====
+  r.diagnosis = find([
+    /診断名[・･]既往歴\s+(.{5,120})(?:要介護|地域|障害|残存|ADL|自立|認知|移動|口腔)/s,
+    /診断名\s+(.{5,100})/,
+    /現\s*病\s*名\s+(.{3,120})(?:既往|家族|認知|日常|ADL|住所|生活|障害|主治|\n\n)/s,
+    /現\s*病\s*名[：:]\s*(.{3,100})/
+  ]);
+  if(r.diagnosis) r.diagnosis=r.diagnosis.replace(/\s+/g,'、').replace(/、{2,}/g,'、').substring(0,150);
+
+  // ===== 認知症 =====
+  if(flat.match(/認\s*知\s*症[^無有\n]{0,15}有/)||flat.match(/認知症あり/i)){
+    r.dementia='有';
+    const demLv=flat.match(/[ⅠⅡⅢⅣIVⅠⅡⅢⅣab]{1,3}(?:\s*[a-z])?(?=\s|$)/i)||flat.match(/(Ⅱa|Ⅱb|Ⅲa|Ⅲb|Ⅳ|Ⅰ|M)/);
+    if(demLv) r.dementiaLevel=demLv[0].trim();
+  } else if(flat.match(/認\s*知\s*症[^無有\n]{0,15}無/)) r.dementia='無';
+
+  // ===== かかりつけ医 =====
+  r.doctorHospital = find([
+    /かかりつけ医\s+医療機関名\s+(.{3,30})(?:医師名|TEL|FAX)/,
+    /医療機関名\s+(.{3,30})(?:\s|医師)/,
+    /病\s*院\s*名\s+(.{3,25})(?:医師|主治|TEL|\n)/,
+    /主\s*治\s*医\s+(.{3,25})(?:医師|TEL|\n)/
+  ]);
+  r.doctorName = find([
+    /医\s*師\s*名\s+(.{2,15})(?:訪問|TEL|FAX|\s)/,
+    /担当医\s+(.{2,15})/,
+    /医\s*師\s*名\s+([^\s]{2,10}(?:[\s　][^\s]{1,8})?)/
+  ]);
+  r.doctorPhone = find([
+    /かかりつけ医[^T]*TEL[：: ]*([0-9\-（()）]{7,14})/,
+    /医療機関[^T]*TEL[：: ]*([0-9\-（()）]{7,14})/
+  ]);
+
+  // ===== 歯科医 =====
+  r.dentalHospital = find([
+    /かかりつけ[\s　]*歯科[医]?\s+医療機関名\s+(.{3,30})(?:歯科医師|TEL)/,
+    /歯科\s+医療機関名\s+(.{3,30})/
+  ]);
+  r.dentalDoctor = find([
+    /歯科医師名\s+(.{2,15})(?:TEL|FAX|\s)/
+  ]);
+  r.dentalPhone = find([
+    /歯科[^T\n]{0,30}TEL[：: ]*([0-9\-（()）]{7,14})/
+  ]);
+
+  // ===== 薬局 =====
+  r.pharmacyName = find([
+    /薬\s*局\s+薬局名\s+(.{3,30})(?:TEL|FAX)/,
+    /薬局名\s+(.{3,30})(?:TEL|FAX|\s)/
+  ]);
+  r.pharmacyPhone = find([
+    /薬局[^T\n]{0,20}TEL[：: ]*([0-9\-（()）]{7,14})/
+  ]);
+
+  // ===== 緊急連絡先 =====
+  const ecSection=flat.match(/緊\s*急[時連絡先\s]{0,10}(.{10,200})(?:家族構成|かかりつけ|診断名)/s);
+  if(ecSection){
+    const ecText=ecSection[1];
+    const phoneRe=/([0-9\-（()）]{8,15})/g;
+    let phoneMatches=[...ecText.matchAll(phoneRe)].map(m=>m[1]);
+    // try to extract first ec name
+    const ecNameM=ecText.match(/^[\s　]*([^\s\d（(]{2,8}[\s　][^\s\d（(]{1,8})/);
+    const ec={name:ecNameM?ecNameM[1].trim():'',address:'',rel:'',phone:phoneMatches[0]||''};
+    // relationship
+    const relMatch=ecText.match(/(長男|長女|次男|次女|三男|三女|妻|夫|子|娘|息子|兄|姉|弟|妹|孫|伯父|伯母|叔父|叔母)/);
+    if(relMatch) ec.rel=relMatch[1];
+    r.emergencyContacts=[ec];
+  }
+
+  // ===== 家族構成 =====
+  r.familyStructure = find([
+    /家族構成[図]?\s+(.{10,100})(?:かかりつけ|診断名)/s
+  ]);
+
+  // ===== 家族の介護力 =====
+  const famCareItems=[];
+  if(flat.match(/独\s*居/)) famCareItems.push('独居');
+  if(flat.match(/日\s*中\s*独\s*居/)) famCareItems.push('日中独居');
+  if(flat.match(/高\s*齢\s*世\s*帯/)) famCareItems.push('高齢世帯');
+  if(famCareItems.length) r.familyCareItems=famCareItems;
+
+  // ===== 希望ホーム名（紹介シート形式の場合）=====
+  r.facilityName = find([
+    /希望ホーム名\s+(.{3,40})(?:居室|希望|\s)/,
+    /希望施設\s+(.{3,40})/
+  ]);
+  r.moveInTiming = find([
+    /希望入居時期\s+(.{2,20})(?:ご予算|希望|\s)/
+  ]);
+  r.budget = find([
+    /ご予算\s+(.{3,20})(?:希望|\s)/
+  ]);
+  r.area = find([
+    /希望エリア\s+(.{3,20})(?:\s|$)/
+  ]);
+
+  // ===== 居室タイプ =====
+  r.roomType = find([/居室のタイプ\s+(.{2,20})(?:希望|\s|$)/]);
+
+  // ===== 相談者（ケアマネジャー含む）=====
+  r.consultName = find([
+    /ご相談者様\s+(?:フリガナ\s+[^\n]+\n\s*)?氏名\s+([^\s]{2,15}[\s　][^\s]{1,10})\s*様/,
+    /ご相談者\s+([^\s]{2,15}[\s　][^\s]{1,10})/,
+    /担当ケアマネージャー(?:氏名)?\s+([^\s\d（(]{2,8}(?:[\s　][^\s\d（(]{1,8})?)/,
+    /担当ケアマネ(?:ジャー)?(?:氏名)?\s+([^\s\d（(]{2,8}(?:[\s　][^\s\d（(]{1,8})?)/,
+    /担当者名?\s+([^\s\d（(]{2,8}(?:[\s　][^\s\d（(]{1,8})?)/
+  ]);
+  r.consultKana = find([/ご相談者様?\s+フリガナ\s+([ァ-ヴーｦ-ﾟ　\s]{3,30})/]);
+  r.consultAddress = find([
+    /ご相談者[^住所\n]{0,20}住\s*所\s+([^\n]{5,50})/,
+    /居宅介護支援等事業所\s+([^\n]{4,50})/,
+    /事業所名?\s+([^\n]{4,50})/
+  ]);
+  // FAX cover TEL/FAX（括弧付き市外局番: (0572)68-8111 → 0572-68-8111）
+  const _normTel=(s)=>{
+    if(!s) return s;
+    return s.replace(/[\（(](\d{3,5})[\）)]\s*[-－]?/,'$1-').replace(/\s/g,'');
+  };
+  r.consultTel = _normTel(find([
+    /ご相談者[^T\n]{0,40}ＴＥＬ[：: ]*([0-9\-（()）\s]{7,18})/,
+    /ご相談者[^T\n]{0,40}TEL[：: ]*([0-9\-（()）\s]{7,18})/
+  ]));
+  if(!r.consultTel){
+    // 括弧付き市外局番: (0572)68-8111 → 0572-68-8111
+    const telM=flat.match(/TEL[：:\s]*[\（(](\d{4})[\）)]\s*[-－]?\s*(\d{2,3})[-－]\s*(\d{4})/);
+    if(telM) r.consultTel=`${telM[1]}-${telM[2]}-${telM[3]}`;
+  }
+  if(!r.consultFax){
+    const faxM=flat.match(/FAX[：:\s]*[\（(](\d{4})[\）)]\s*[-－]?\s*(\d{2,3})[-－]\s*(\d{4})/);
+    if(faxM) r.consultFax=`${faxM[1]}-${faxM[2]}-${faxM[3]}`;
+  }
+
+  // ===== 紹介シート特記事項 =====
+  r.introNote = find([/特記事項\s+(.{5,200})(?:紹介|\s|$)/s]);
+
+  // ===== 療養上の問題 =====
+  const careProblems=[];
+  const cpMap={'幻視':'幻視・幻聴','幻聴':'幻視・幻聴','興奮':'興奮','不穏':'不穏','妄想':'妄想','暴力':'暴力','昼夜逆転':'昼夜逆転','不眠':'不眠','徘徊':'徘徊','危険行為':'危険行為','不潔行為':'不潔行為','意思疎通困難':'意思疎通困難'};
+  Object.entries(cpMap).forEach(([k,v])=>{ if(flat.includes(k)&&!careProblems.includes(v)) careProblems.push(v); });
+  if(careProblems.length){ r.careProblem='有'; r.careProblemItems=careProblems; }
+
+  // ===== 医療処置 =====
+  const medProcs=[];
+  ['在宅酸素療法','喀痰吸引','気管切開','胃ろう','経管栄養','中心静脈栄養','尿道カテーテル','ストマ','じょくそう','自己注射','麻薬使用'].forEach(p=>{ if(flat.includes(p)) medProcs.push(p); });
+  if(medProcs.length) r.medProcs=medProcs;
+
+  // ===== ADL・IADL レベル + 特記事項の解析 =====
+  // OCRで "食事　自立 ・一部介助・全介助" や "（自立）" などを検出
+  const _adlLevel=(label)=>{
+    // ラベル付近テキストから「自立/見守り/一部介助/全介助」を検出
+    // 丸文字や下線囲み・括弧は OCR で消えることが多いので、最初に出てくるレベル語を取る
+    const re=new RegExp(label+'[^\\n]{0,30}(自立|見守り|一部介助|全介助)');
+    const m=flat.match(re);
+    if(m) return m[1];
+    // 逆順: "自立　食事" パターン
+    const re2=new RegExp('(自立|見守り|一部介助|全介助)[^\\n]{0,20}'+label);
+    const m2=flat.match(re2);
+    return m2?m2[1]:null;
+  };
+  const _adlNote=(label)=>{
+    // ラベル直後から次の行頭ラベルまでの特記テキストを抽出
+    const re=new RegExp(label+'[^\\n]{0,60}\\n([^\\n]{3,80})');
+    const m=flat.match(re);
+    return m?m[1].trim().replace(/\s+/g,' '):null;
+  };
+  // 各ADL項目
+  const _setAdl=(stateKey,noteKey,label)=>{
+    const lv=_adlLevel(label); if(lv) r[stateKey]=lv;
+    const nt=_adlNote(label);  if(nt&&nt.length>2) r[noteKey]=nt;
+  };
+  _setAdl('adlFood',     'adlFoodNote',      '食事');
+  _setAdl('adlToilet',   'adlToiletNote',    '排泄');
+  _setAdl('adlRise',     'adlRiseNote',      '起居');
+  _setAdl('adlMovement', 'adlMovementNote',  '移動');
+  _setAdl('adlBath',     'adlBathNote',      '清潔');
+  _setAdl('adlDressing', 'adlDressingNote',  '着脱');
+  _setAdl('adlMouth',    'adlMouthNote',     '口腔');
+  _setAdl('adlMedication','adlMedicationNote','服薬');
+  _setAdl('adlCooking',  'adlCookingNote',   '調理');
+  _setAdl('adlCleaning', 'adlCleaningNote',  '掃除');
+  _setAdl('adlShopping', 'adlShoppingNote',  '買い物');
+  _setAdl('adlMoney',    'adlMoneyNote',     '金銭管理');
+  // サブ項目
+  if(flat.match(/経鼻胃管/)) r.foodRoute='経鼻胃管';
+  else if(flat.match(/PEG|胃ろう/)) r.foodRoute='PEG';
+  else if(flat.match(/腸瘻/)) r.foodRoute='腸瘻';
+  if(flat.match(/ミキサー/)) r.foodTexture='ミキサー';
+  else if(flat.match(/キザミ/)) r.foodTexture='キザミ';
+  else if(flat.match(/全粥|粥/)) r.foodTexture='粥';
+  else if(flat.match(/とろみ/)) r.foodTexture='とろみ';
+  else if(flat.match(/特別食/)) r.foodTexture='特別食';
+  if(flat.match(/ポータブルトイレ|Pトイレ/)) r.toiletMethod='Pトイレ';
+  else if(flat.match(/オムツ|紙おむつ/)) r.toiletMethod='オムツ';
+  else if(flat.match(/リハビリパンツ|Rパンツ/)) r.toiletMethod='リハビリパンツ';
+  if(flat.match(/車いす|車椅子|車イス/)) r.movementAid='車いす';
+  else if(flat.match(/歩行器/)) r.movementAid='歩行器';
+  else if(flat.match(/杖/)) r.movementAid='杖';
+  if(flat.match(/シャワー浴|シャワー/)) r.bathMethod='シャワー浴';
+  else if(flat.match(/清拭/)) r.bathMethod='清拭';
+  // 日常生活自立度
+  const dllM=flat.match(/(?:日常生活)?自立度[^\w]*([ABCJ][12]|自立)/);
+  if(dllM) r.dailyLifeLevel=dllM[1];
+
+  // 利用者・ご家族の希望
+  r.wishes = find([
+    /利用者[・･]ご家族の希望\s+(.{10,300})(?:その他①|その他①|$)/s
+  ]);
+
+  // Remove null/undefined/empty
+  Object.keys(r).forEach(k=>{ if(!r[k]||(Array.isArray(r[k])&&!r[k].length)) delete r[k]; });
+  return r;
+}
+
+const FIELD_LABELS={
+  residentName:'利用者氏名',residentKana:'フリガナ',
+  residentBY:'生年（西暦）',residentBM:'生月',residentBD:'生日',
+  residentGender:'性別',residentAddress:'住所',residentPhone:'電話番号',
+  careLevel:'要介護度',careLevelStatus:'状態',diagnosis:'診断名・既往歴',
+  dementia:'認知症',dementiaLevel:'認知症レベル',
+  doctorHospital:'かかりつけ医院',doctorName:'医師名',doctorPhone:'医院TEL',
+  dentalHospital:'歯科医院',dentalDoctor:'歯科医師名',dentalPhone:'歯科TEL',
+  pharmacyName:'薬局名',pharmacyPhone:'薬局TEL',
+  facilityName:'希望施設名',moveInTiming:'希望入居時期',budget:'ご予算',area:'希望エリア',roomType:'居室タイプ',
+  consultName:'相談者氏名',consultKana:'相談者フリガナ',consultAddress:'相談者住所',consultTel:'相談者TEL',
+  familyStructure:'家族構成・状況',wishes:'ご家族の希望',introNote:'特記事項（紹介シート）',
+  careProblem:'療養上の問題',careProblemItems:'問題項目',
+  medProcs:'医療処置',familyCareItems:'家族の介護力'
+};
+
+function showImportResults(parsed, rawText){
+  importData=parsed;
+  const result=document.getElementById('impResult');
+  result.style.display='block';
+
+  const d=parsed;
+  const dk=new Set(Object.keys(d));
+  const isAuto=(k)=>dk.has(k);
+  const badge='<span style="font-size:9px;background:#7c3aed;color:#fff;padding:1px 5px;border-radius:3px;margin-left:4px;vertical-align:middle">自動</span>';
+
+  // テキスト入力
+  const fld=(key,label,type='text',ph='')=>{
+    const v=(d[key]!==undefined?d[key]:'').toString().replace(/"/g,'&quot;');
+    const hl=isAuto(key)?'background:#f5f0ff;border-color:#a78bfa':'';
+    return `<div style="margin-bottom:8px">
+      <label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:3px">${label}${isAuto(key)?badge:''}</label>
+      <input id="ied_${key}" type="${type}" class="form-control" value="${v}" placeholder="${ph||label}" style="font-size:12px;${hl}">
+    </div>`;
+  };
+  // セレクト
+  const fldSel=(key,label,opts)=>{
+    const v=d[key]!==undefined?d[key]:opts[0];
+    const hl=isAuto(key)?'background:#f5f0ff;border-color:#a78bfa':'';
+    return `<div style="margin-bottom:8px">
+      <label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:3px">${label}${isAuto(key)?badge:''}</label>
+      <select id="ied_${key}" class="form-control" style="font-size:12px;${hl}">
+        ${opts.map(o=>`<option ${v===o?'selected':''}>${o}</option>`).join('')}
+      </select>
+    </div>`;
+  };
+  // ADL行（ラジオ+特記事項）
+  const fldAdl=(key,label,noteKey)=>{
+    const v=d[key]||'';
+    const note=(d[noteKey]||'').replace(/"/g,'&quot;');
+    const lvDet=isAuto(key); const ntDet=isAuto(noteKey);
+    const bg=(lvDet||ntDet)?'#f5f0ff':'#f8faff';
+    return `<div style="margin-bottom:8px;padding:8px 10px;border-radius:6px;border:1px solid ${(lvDet||ntDet)?'#a78bfa':'#e2e8f0'};background:${bg}">
+      <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:5px">${label}${lvDet?badge:''}</div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:6px">
+        ${['自立','見守り','一部介助','全介助'].map(lv=>`<label style="font-size:12px;display:flex;align-items:center;gap:3px;cursor:pointer"><input type="radio" name="ied_${key}" value="${lv}" ${v===lv?'checked':''}> ${lv}</label>`).join('')}
+      </div>
+      <input id="ied_${noteKey}" class="form-control" value="${note}" placeholder="特記事項（任意）" style="font-size:11px;${ntDet?'background:#f5f0ff;border-color:#a78bfa':''}">
+    </div>`;
+  };
+  const g2=(a,b)=>`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${a}${b}</div>`;
+  const g3=(a,b,c)=>`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${a}${b}${c}</div>`;
+  const sec=(title,icon,color,content)=>`
+    <div style="margin-bottom:14px">
+      <div style="background:${color};color:#fff;font-size:12px;font-weight:700;padding:7px 12px;border-radius:6px 6px 0 0">${icon} ${title}</div>
+      <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;padding:12px">${content}</div>
+    </div>`;
+
+  const detectedCount=dk.size;
+
+  result.innerHTML=`
+    <div style="background:#f5f3ff;border:1px solid #c4b5fd;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#5b21b6">
+      ✅ <strong>${detectedCount}項目</strong>を自動認識しました（${badge} マーク）。全項目を確認・編集して「フォームに反映」してください。
+    </div>
+    <div style="max-height:58vh;overflow-y:auto;padding-right:2px" id="iedScrollArea">
+      ${sec('基本情報','👤','#2563eb',`
+        ${g2(fld('residentName','氏名','text','例：山田 花子'), fld('residentKana','フリガナ','text','例：ヤマダ ハナコ'))}
+        ${g3(fld('residentBY','生年（西暦）','number','1940'), fld('residentBM','月','number','1'), fld('residentBD','日','number','1'))}
+        ${g2(fldSel('residentGender','性別',['男性','女性']), fld('residentPhone','電話番号','text','058-XXX-XXXX'))}
+        ${fld('residentAddress','住所','text','〒500-XXXX 岐阜県...')}
+      `)}
+      ${sec('介護・医療情報','🏥','#0891b2',`
+        ${g2(fldSel('careLevel','要介護度',['要支援1','要支援2','要介護1','要介護2','要介護3','要介護4','要介護5','申請中','区分変更中']),
+             fldSel('dailyLifeLevel','日常生活自立度',['自立','J1','J2','A1','A2','B1','B2','C1','C2']))}
+        ${fld('diagnosis','診断名・既往歴','text','例：高血圧症、認知症')}
+        ${g2(fldSel('dementia','認知症',['無','有']),
+             fldSel('dementiaLevel','認知症レベル',['—','Ⅰ','Ⅱa','Ⅱb','Ⅲa','Ⅲb','Ⅳ','M']))}
+        ${fldSel('drugAllergy','薬物アレルギー',['','無','有'])}
+      `)}
+      ${sec('ADL（日常生活動作）','🦾','#7c3aed',`
+        ${fldAdl('adlFood',     '食事',    'adlFoodNote')}
+        ${fldAdl('adlToilet',   '排泄',    'adlToiletNote')}
+        ${fldAdl('adlRise',     '起居',    'adlRiseNote')}
+        ${fldAdl('adlMovement', '移動',    'adlMovementNote')}
+        ${fldAdl('adlBath',     '清潔',    'adlBathNote')}
+        ${fldAdl('adlDressing', '着脱',    'adlDressingNote')}
+        ${fldAdl('adlMouth',    '口腔',    'adlMouthNote')}
+        ${fldAdl('adlMedication','服薬管理','adlMedicationNote')}
+      `)}
+      ${sec('IADL（手段的日常生活動作）','🏠','#059669',`
+        ${fldAdl('adlCooking',  '調理',    'adlCookingNote')}
+        ${fldAdl('adlCleaning', '掃除',    'adlCleaningNote')}
+        ${fldAdl('adlShopping', '買い物',  'adlShoppingNote')}
+        ${fldAdl('adlMoney',    '金銭管理','adlMoneyNote')}
+      `)}
+      ${sec('かかりつけ医','💊','#dc2626',`
+        ${g2(fld('doctorHospital','医療機関名','text','〇〇クリニック'), fld('doctorName','医師名','text','〇〇 医師'))}
+        ${fld('doctorPhone','TEL','text','')}
+      `)}
+      ${sec('相談者（ケアマネジャー等）','📞','#d97706',`
+        ${g2(fld('consultName','氏名','text',''), fld('consultKana','フリガナ','text',''))}
+        ${g2(fld('consultTel','TEL','text',''), fld('consultFax','FAX','text',''))}
+        ${fld('consultAddress','事業所名・住所','text','')}
+      `)}
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0">
+      <button onclick="toggleRaw()" style="padding:6px 12px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;cursor:pointer;font-size:11px;font-family:inherit">📄 生テキスト</button>
+      <div>
+        <button onclick="document.getElementById('importModal').remove()" style="padding:8px 16px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;cursor:pointer;font-size:12px;margin-right:8px;font-family:inherit">キャンセル</button>
+        <button onclick="applyImportFromModal()" style="padding:9px 22px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit">✓ フォームに反映</button>
+      </div>
+    </div>
+    <pre id="rawText" style="display:none;margin-top:10px;font-size:10px;max-height:180px;overflow:auto;background:#f8faff;padding:10px;border-radius:6px;white-space:pre-wrap">${(rawText||'').substring(0,3000)}</pre>`;
+}
+
+function applyImportFromModal(){
+  const getV=(id)=>{ const el=document.getElementById(id); return el?el.value.trim():''; };
+  const getRad=(name)=>{ const el=document.querySelector(`input[name="${name}"]:checked`); return el?el.value:''; };
+  const d={};
+  // 基本情報
+  ['residentName','residentKana','residentBY','residentBM','residentBD','residentPhone','residentAddress'].forEach(k=>{
+    const v=getV('ied_'+k); if(v) d[k]=v;
+  });
+  const g=getV('ied_residentGender'); if(g) d.residentGender=g;
+  // 介護・医療
+  ['careLevel','dailyLifeLevel','dementia','dementiaLevel','diagnosis','drugAllergy'].forEach(k=>{
+    const v=getV('ied_'+k); if(v&&v!=='—'&&v!=='') d[k]=v;
+  });
+  // ADL + IADL
+  [...adlRows,...iadlRows].forEach(r=>{
+    const lv=getRad('ied_'+r.key); if(lv) d[r.key]=lv;
+    const nt=getV('ied_'+r.note); if(nt) d[r.note]=nt;
+  });
+  // かかりつけ医
+  ['doctorHospital','doctorName','doctorPhone'].forEach(k=>{ const v=getV('ied_'+k); if(v) d[k]=v; });
+  // 相談者
+  ['consultName','consultKana','consultTel','consultFax','consultAddress'].forEach(k=>{ const v=getV('ied_'+k); if(v) d[k]=v; });
+  importData=d;
+  applyImportData();
+}
+
+function showPersonSelectorUI(persons, formPages, coverText, fullText){
+  const result=document.getElementById('impResult');
+  result.style.display='block';
+
+  let cards='';
+  persons.forEach((p,i)=>{
+    const name=p.residentName||'（氏名不明）';
+    const kana=p.residentKana||'';
+    const gender=p.residentGender||'';
+    const by=p.residentBY&&p.residentBM&&p.residentBD?`${p.residentBY}年${p.residentBM}月${p.residentBD}日生`:'';
+    const age=p.residentAge?p.residentAge+'歳':'';
+    const care=p.careLevel||'';
+    const diag=(p.diagnosis||'').substring(0,40);
+    const cm=p.consultName?`ケアマネ：${p.consultName}`:'';
+    const org=p.consultAddress&&p.consultAddress.length<30?p.consultAddress:'';
+    cards+=`
+      <div onclick="selectPersonForImport(${i})" style="flex:1;border:2px solid #e0e7ff;border-radius:10px;padding:16px 14px;cursor:pointer;transition:all .2s;background:#fff"
+        onmouseover="this.style.borderColor='#6366f1';this.style.background='#eef2ff'"
+        onmouseout="this.style.borderColor='#e0e7ff';this.style.background='#fff'">
+        <div style="font-size:15px;font-weight:700;color:#1e293b;margin-bottom:2px">${name}　様</div>
+        ${kana?`<div style="font-size:11px;color:#7c3aed;margin-bottom:5px">${kana}</div>`:''}
+        <div style="font-size:12px;color:#475569;line-height:1.9">
+          ${gender?`<span style="background:#dbeafe;color:#1d4ed8;padding:1px 7px;border-radius:10px;font-size:11px;margin-right:5px">${gender}</span>`:''}
+          ${age?`<span style="background:#d1fae5;color:#065f46;padding:1px 7px;border-radius:10px;font-size:11px;margin-right:5px">${age}</span>`:''}
+          ${care?`<span style="background:#fef3c7;color:#92400e;padding:1px 7px;border-radius:10px;font-size:11px">${care}</span>`:''}
+          ${by?`<div style="margin-top:4px;font-size:11px;color:#64748b">📅 ${by}</div>`:''}
+          ${diag?`<div style="font-size:11px;color:#64748b">🏥 ${diag}</div>`:''}
+          ${cm?`<div style="font-size:11px;color:#0369a1">👤 ${cm}</div>`:''}
+          ${org?`<div style="font-size:10px;color:#94a3b8">${org}</div>`:''}
+        </div>
+      </div>`;
+  });
+
+  result.innerHTML=`
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:#1e40af;font-weight:600">
+      📋 この書類には <strong>${persons.length}名</strong> の方の情報が含まれています。読み込む方を選んでください。
+    </div>
+    <div style="display:flex;gap:14px;margin-bottom:18px">${cards}</div>
+    <div style="text-align:center;font-size:11px;color:#94a3b8">カードをクリックして選択してください</div>`;
+
+  // Store for selection callback
+  window._importPersons=persons;
+  window._importFormPages=formPages;
+  window._importCoverText=coverText;
+  window._importFullText=fullText;
+}
+
+function selectPersonForImport(idx){
+  const persons=window._importPersons||[];
+  const p=persons[idx];
+  if(!p) return;
+  importData=p;
+  showImportResults(importData, window._importFullText||'');
+}
+
+function toggleRaw(){
+  const el=document.getElementById('rawText');
+  if(el) el.style.display=el.style.display==='none'?'block':'none';
+}
+
+function applyImportData(){
+  const d=importData;
+  const setVal=(id,v)=>{ const el=document.getElementById(id); if(el&&v) el.value=v; };
+  // Resident
+  if(d.residentName){ setVal('residentName',d.residentName); S('residentName',d.residentName); }
+  if(d.residentKana){ setVal('residentKana',d.residentKana); S('residentKana',d.residentKana); }
+  if(d.residentBY){ setVal('residentBY',d.residentBY); S('residentBY',d.residentBY); }
+  if(d.residentBM){ setVal('residentBM',d.residentBM); S('residentBM',d.residentBM); }
+  if(d.residentBD){ setVal('residentBD',d.residentBD); S('residentBD',d.residentBD); }
+  if(d.residentGender){ document.getElementById('residentGender').value=d.residentGender; S('residentGender',d.residentGender); }
+  if(d.residentAddress){ parseAndSetAddress(d.residentAddress,'resident'); buildResidentAddr(); }
+  if(d.residentPhone){ setVal('residentPhone',d.residentPhone); S('residentPhone',d.residentPhone); }
+  if(d.residentBY&&d.residentBM&&d.residentBD){ calcAge(); } else if(d.residentBY){ calcEraFromWestern(); }
+  // Medical
+  if(d.careLevel){
+    // careLevelStatusがあれば careLevel に統合（例: 区分変更中 → そのままセット）
+    let cl=d.careLevel;
+    if(d.careLevelStatus&&d.careLevelStatus!==cl) cl=d.careLevelStatus; // 例: 区分変更中・申請中
+    document.getElementById('careLevel').value=cl; S('careLevel',cl);
+  }
+  if(d.diagnosis){ setVal('diagnosis',d.diagnosis); S('diagnosis',d.diagnosis); }
+  if(d.dementia){ document.getElementById('dementia').value=d.dementia; S('dementia',d.dementia); }
+  if(d.dementiaLevel){ document.getElementById('dementiaLevel').value=d.dementiaLevel; S('dementiaLevel',d.dementiaLevel); }
+  // Contacts
+  if(d.doctorHospital){ setVal('doctorHospital',d.doctorHospital); S('doctorHospital',d.doctorHospital); }
+  if(d.doctorName){ setVal('doctorName',d.doctorName); S('doctorName',d.doctorName); }
+  if(d.doctorPhone){ setVal('doctorPhone',d.doctorPhone); S('doctorPhone',d.doctorPhone); }
+  if(d.dentalHospital){ setVal('dentalHospital',d.dentalHospital); S('dentalHospital',d.dentalHospital); }
+  if(d.dentalDoctor){ setVal('dentalDoctor',d.dentalDoctor); S('dentalDoctor',d.dentalDoctor); }
+  if(d.dentalPhone){ setVal('dentalPhone',d.dentalPhone); S('dentalPhone',d.dentalPhone); }
+  if(d.pharmacyName){ setVal('pharmacyName',d.pharmacyName); S('pharmacyName',d.pharmacyName); }
+  if(d.pharmacyPhone){ setVal('pharmacyPhone',d.pharmacyPhone); S('pharmacyPhone',d.pharmacyPhone); }
+  // Family/wishes
+  if(d.familyStructure){ setVal('familyStructure',d.familyStructure); S('familyStructure',d.familyStructure); }
+  if(d.wishes){ setVal('wishes',d.wishes); S('wishes',d.wishes); }
+  // Facility
+  if(d.facilityName){ setVal('facilityName',d.facilityName); S('facilityName',d.facilityName); }
+  if(d.moveInTiming){ setVal('moveInTiming',d.moveInTiming); S('moveInTiming',d.moveInTiming); }
+  if(d.budget){ setVal('budget',d.budget); S('budget',d.budget); }
+  if(d.area){ setVal('area',d.area); S('area',d.area); }
+  if(d.consultName){ setVal('consultName',d.consultName); S('consultName',d.consultName); }
+  if(d.consultKana){ setVal('consultKana',d.consultKana); S('consultKana',d.consultKana); }
+  if(d.consultAddress){ setVal('consultAddress',d.consultAddress); S('consultAddress',d.consultAddress); }
+  if(d.consultTel){ setVal('consultTel',d.consultTel); S('consultTel',d.consultTel); }
+  if(d.roomType){ setVal('roomType',d.roomType); S('roomType',d.roomType); }
+  if(d.introNote){ setVal('introNote',d.introNote); S('introNote',d.introNote); }
+  // Array fields
+  if(d.careProblemItems&&d.careProblemItems.length){
+    S('careProblem','有'); document.getElementById('careProblem').value='有';
+    d.careProblemItems.forEach(p=>{
+      const cb=document.querySelector(`#careProblemsChecks input[value="${p}"]`);
+      if(cb){ cb.checked=true; if(!state.careProblemItems.includes(p)) state.careProblemItems.push(p); }
+    });
+  }
+  if(d.medProcs&&d.medProcs.length){
+    d.medProcs.forEach(p=>{
+      const cb=document.querySelector(`#medProcChecks input[value="${p}"]`);
+      if(cb){ cb.checked=true; if(!state.medProcs.includes(p)) state.medProcs.push(p); }
+    });
+  }
+  if(d.familyCareItems&&d.familyCareItems.length){
+    d.familyCareItems.forEach(p=>{
+      const cb=document.querySelector(`#familyCareChecks input[value="${p}"]`);
+      if(cb){ cb.checked=true; if(!state.familyCareItems.includes(p)) state.familyCareItems.push(p); }
+    });
+  }
+  if(d.emergencyContacts&&d.emergencyContacts.length){
+    state.emergencyContacts=d.emergencyContacts;
+    renderEC();
+  }
+  // ADL + IADL フィールド適用
+  const _applyAdlRow=(r,defaultLv='一部介助')=>{
+    const lv=d[r.key]; if(lv){ S(r.key,lv); const rad=document.querySelector(`input[name="${r.key}"][value="${lv}"]`); if(rad) rad.checked=true; }
+    const nt=d[r.note]; if(nt){ S(r.note,nt); const ni=document.getElementById('inp_'+r.note); if(ni) ni.value=nt; }
+    if(r.sub) r.sub.forEach(sb=>{
+      const sv=d[sb.id]; if(sv){ S(sb.id,sv); const sr=document.querySelector(`input[name="${sb.id}"][value="${sv}"]`); if(sr) sr.checked=true; }
+    });
+  };
+  adlRows.forEach(r=>_applyAdlRow(r,'一部介助'));
+  iadlRows.forEach(r=>_applyAdlRow(r,'自立'));
+  // 日常生活自立度
+  if(d.dailyLifeLevel){ document.getElementById('dailyLifeLevel').value=d.dailyLifeLevel; S('dailyLifeLevel',d.dailyLifeLevel); }
+  document.getElementById('importModal').remove();
+  showNotif(`📥 ${Object.keys(d).length}項目をフォームに反映しました`);
+  switchTab('basic');
+}
+
+// =================== DEMO DATA ===================
+function loadDemoData(){
+  const d = {
+    residentKana:'フセヤ　ノボル', residentName:'伏屋　昇',
+    residentBY:'1936', residentBM:'4', residentBD:'10', residentAge:'89',
+    residentGender:'男性', residentPhone:'058-251-XXXX',
+    residentAddress:'〒500-8226　岐阜県岐阜市中洲町2-15',
+    consultKana:'フセヤ　ノボル', consultName:'伏屋　昇',
+    consultAddress:'岐阜県岐阜市中洲町2-15', consultTel:'058-251-XXXX', consultFax:'',
+    consultReq:'お酒を嗜む環境を許容してくれる施設を希望。自宅近くで穏やかに過ごしたい。',
+    facilityName:'サービス付高齢者向け住宅 いちる', roomType:'個室', moveInTiming:'10月上旬',
+    budget:'10万円前後', area:'岐阜市内',
+    doctorHospital:'岐阜中央クリニック', doctorName:'山田　太郎', doctorPhone:'058-XXX-XXXX', homeVisit:'不要',
+    dentalHospital:'さくら歯科', dentalDoctor:'鈴木　歯科医師', dentalPhone:'058-XXX-XXXX',
+    pharmacyName:'アイン薬局　岐阜店', pharmacyPhone:'058-XXX-XXXX',
+    diagnosis:'アルツハイマー型認知症、高血圧症、高脂血症',
+    careLevel:'要介護2', careLevelStatus:'', costRatio:'1割負担',
+    disabilityBook:'無', specificDisease:'無',
+    dailyLifeLevel:'A2', dementia:'有', dementiaLevel:'Ⅱb', dementiaNote:'物忘れが顕著。自宅近所への買い物は可能。',
+    careProblem:'有', careProblemItems:['不眠','徘徊'],
+    medProcs:[], medProcOther:'',
+    familyCareItems:['独居'], familyCareOther:'',
+    familyStructure:'独居。長男（岐阜市在住）が主介護者・キーパーソン。近所に長男夫婦が在住し、週3回程度訪問。',
+    wishes:'伏屋昇様（89歳・男性・要介護2）は現在独居で生活されており、物忘れが進んでいるため安全な環境での生活が急務です。長男様を含むご家族様は、岐阜市内の施設への入居を希望されております。認知症（Ⅱb）があることから、認知症ケアに対応したスタッフによる丁寧なケアを希望されています。ご本人様のお酒を嗜む習慣を尊重していただける環境で、穏やかな日常生活が送れる施設を強くご希望です。',
+    other1:'現在アリセプト・アムロジピン・ロスバスタチンを服薬中であり、入居後も継続した服薬管理をお願いいたします。現在のかかりつけ医（岐阜中央クリニック）との医療連携を継続していただける環境を希望しております。入居後の生活に不安がないよう、日々の状態観察と適切なケアのご提供をよろしくお願いいたします。',
+    other2:'本件についてご不明な点がございましたら、担当の足立までお気軽にご連絡ください。ご見学の際はご本人様・ご家族様への丁寧なご対応をよろしくお願いいたします。なお、伏屋昇様から直接ご連絡があった場合や、ご入居が決定した際は必ずえんケア担当者へご一報いただけますと幸いです。何卒よろしくお願いいたします。',
+    medNotes:'一包化済み。朝食後に服薬。飲み忘れに注意が必要。',
+    faxFacility:'サービス付高齢者向け住宅 いちる', faxPerson:'ご担当者',
+    faxSubject:'入居希望者　伏屋昇様に関して',
+    introNote:'現在年金生活で月額約15万円程度。お酒を嗜む環境を許容してくれる施設を希望。入居時期が近いため、早急なご対応をお願いいたします。',
+    faxMemo:'いつもお世話になっております。えんケアの足立でございます。\n伏屋昇様の入居についてご相談させていただきたく、関係書類をお送りいたします。\n入居時期も近いことから、できれば早急にご確認いただきご対応いただけますと幸いです。\nご不明な点がございましたら、お気軽にお問い合わせください。'
+  };
+  // Set state
+  Object.assign(state, d);
+  // ADL states
+  state.adlMovement='見守り'; state.detailMovement='電動車いす使用';
+  state.adlMouth='見守り'; state.adlFood='自立'; state.adlDressing='見守り';
+  state.adlBath='一部介助'; state.adlToilet='見守り'; state.adlMedication='見守り';
+  // Emergency contacts
+  state.emergencyContacts=[
+    {name:'伏屋　健二', address:'岐阜県岐阜市中洲町3-22', rel:'長男', phone:'090-XXXX-XXXX'},
+    {name:'伏屋　由美子', address:'岐阜県岐阜市中洲町3-22', rel:'長男の妻', phone:'080-XXXX-XXXX'}
+  ];
+  // Medications
+  state.medications=[
+    {name:'アリセプト錠5mg', dose:'1錠', timing:'朝食後', purpose:'アルツハイマー型認知症治療', doctor:'山田　太郎'},
+    {name:'アムロジピン錠5mg', dose:'1錠', timing:'朝食後', purpose:'高血圧症', doctor:'山田　太郎'},
+    {name:'ロスバスタチン錠2.5mg', dose:'1錠', timing:'朝食後', purpose:'高脂血症', doctor:'山田　太郎'},
+    {name:'エチゾラム錠0.5mg', dose:'1錠', timing:'就寝前（不眠時）', purpose:'不眠症', doctor:'山田　太郎'},
+  ];
+  // FAX date = today
+  const today = new Date();
+  const ds = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  state.faxDate = ds;
+
+  // Update DOM
+  const setVal = (id, v) => { const el = document.getElementById(id); if(el) el.value = v||''; };
+  setVal('residentKana', d.residentKana); setVal('residentName', d.residentName);
+  setVal('residentBY', d.residentBY); setVal('residentBM', d.residentBM);
+  setVal('residentBD', d.residentBD); setVal('residentAge', d.residentAge);
+  setVal('residentPhone', d.residentPhone); setVal('residentAddress', d.residentAddress);
+  document.getElementById('residentGender').value = '男性';
+  setVal('consultKana', d.consultKana); setVal('consultName', d.consultName);
+  setVal('consultAddress', d.consultAddress); setVal('consultTel', d.consultTel);
+  setVal('consultReq', d.consultReq);
+  setVal('facilityName', d.facilityName); setVal('roomType', d.roomType);
+  setVal('moveInTiming', d.moveInTiming); setVal('budget', d.budget); setVal('area', d.area);
+  setVal('doctorHospital', d.doctorHospital); setVal('doctorName', d.doctorName);
+  setVal('doctorPhone', d.doctorPhone);
+  setVal('dentalHospital', d.dentalHospital); setVal('dentalDoctor', d.dentalDoctor);
+  setVal('dentalPhone', d.dentalPhone);
+  setVal('pharmacyName', d.pharmacyName); setVal('pharmacyPhone', d.pharmacyPhone);
+  setVal('diagnosis', d.diagnosis);
+  document.getElementById('careLevel').value = '要介護2';
+  document.getElementById('dailyLifeLevel').value = 'A2';
+  document.getElementById('dementia').value = '有';
+  document.getElementById('dementiaLevel').value = 'Ⅱb';
+  setVal('dementiaNote', d.dementiaNote);
+  setVal('familyStructure', d.familyStructure);
+  setVal('wishes', d.wishes); setVal('other1', d.other1); setVal('other2', d.other2);
+  setVal('medNotes', d.medNotes);
+  setVal('introNote', d.introNote);
+  setVal('faxFacility', d.faxFacility); setVal('faxPerson', d.faxPerson);
+  setVal('faxSubject', d.faxSubject); setVal('faxMemo', d.faxMemo);
+  document.getElementById('faxDate').value = ds;
+  // ADL radios
+  const adlMap = {adlMovement:'見守り',adlMouth:'見守り',adlFood:'自立',adlDressing:'見守り',adlBath:'一部介助',adlToilet:'見守り',adlMedication:'見守り'};
+  Object.entries(adlMap).forEach(([k,v])=>{
+    const r = document.querySelector(`input[name="${k}"][value="${v}"]`);
+    if(r) r.checked = true;
+  });
+  // Check care problems
+  ['不眠','徘徊'].forEach(p=>{
+    const cb = document.querySelector(`input[value="${p}"]`);
+    if(cb){ cb.checked=true; toggleArrayItem('careProblemItems',p,true); }
+  });
+  document.getElementById('careProblem').value='有';
+  // Check family care
+  const fcCb = document.querySelector(`input[value="独居"]`);
+  if(fcCb){ fcCb.checked=true; toggleArrayItem('familyCareItems','独居',true); }
+  // Re-render
+  renderEC(); renderMeds();
+  showNotif('テストデータを読み込みました ✓');
+}
+
+// Init
+init();
+// クイックバー・バッジ・都道府県セレクト初期化
+setTimeout(()=>{ initPrefSelects(); syncQuickBar(); updateTabBadges(); }, 100);
+
+// ===== PWA セットアップ =====
+(function setupPWA(){
+  // アイコン（SVG埋め込み）
+  const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#1e40af"/><text x="96" y="140" font-size="115" text-anchor="middle" fill="white" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif">え</text></svg>`;
+  const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgIcon)));
+
+  // マニフェスト生成
+  const manifest = {
+    name: 'えんケア 情報送付システム',
+    short_name: 'えんケア',
+    description: '岐阜県介護施設紹介センター｜有限会社エナブル 情報送付システム',
+    start_url: location.href.split('?')[0],
+    scope: location.href.split('?')[0],
+    display: 'standalone',
+    orientation: 'landscape',
+    background_color: '#f1f5f9',
+    theme_color: '#1e40af',
+    lang: 'ja',
+    icons: [
+      { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+      { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+    ]
+  };
+  try {
+    const mBlob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+    const mUrl = URL.createObjectURL(mBlob);
+    const link = document.getElementById('pwaManifest');
+    if(link) link.href = mUrl;
+  } catch(e){}
+
+  // Service Worker（HTTPS環境のみ）
+  if('serviceWorker' in navigator && location.protocol !== 'file:') {
+    const swCode = `
+const CACHE='encare-v2';
+self.addEventListener('install',e=>{self.skipWaiting();});
+self.addEventListener('activate',e=>{e.waitUntil(clients.claim());});
+self.addEventListener('fetch',e=>{
+  if(e.request.method!=='GET')return;
+  e.respondWith(
+    caches.open(CACHE).then(cache=>
+      fetch(e.request).then(r=>{cache.put(e.request,r.clone());return r;}).catch(()=>caches.match(e.request))
+    )
+  );
+});`;
+    try {
+      const swBlob = new Blob([swCode],{type:'application/javascript'});
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+    } catch(e){}
+  }
+
+  // インストールプロンプト
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const btn = document.getElementById('pwaInstallBtn');
+    if(btn) btn.style.display = 'flex';
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    const btn = document.getElementById('pwaInstallBtn');
+    if(btn) btn.style.display = 'none';
+    showNotif('✅ アプリとしてインストール完了！デスクトップから起動できます');
+  });
+
+  window.installPWA = function(){
+    if(deferredPrompt){
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(r=>{
+        if(r.outcome==='accepted') showNotif('✅ インストール中...');
+        deferredPrompt = null;
+        const btn=document.getElementById('pwaInstallBtn');
+        if(btn) btn.style.display='none';
+      });
+    } else {
+      showNotif('💡 Netlify等でHTTPS公開するとインストールボタンが有効になります');
+    }
+  };
+})();
+</script>
+</body>
+</html>
